@@ -77,12 +77,27 @@ namespace TradeR.Tests.SharedKernel.Indicators
         {
             var rsi = new RelativeStrengthIndex();
 
-            foreach (var kv in pricesWithExpectedRsiValues)
+            for (int i = 1; i <= 20; i++)
             {
-                var value = rsi.Add(kv.Key);
-
-                Assert.That(value, Is.EqualTo(kv.Value).Within(IndicatorTestData.Tolerance));
+                rsi.Add(i);
             }
+
+            Assert.That(rsi.Rsi, Is.Not.NaN);
+            Assert.That(rsi.Rsi, Is.EqualTo(100));
+        }
+
+        [Test]
+        public void Add_OnlyDowntrendPrices_DoesntReturnNaN()
+        {
+            var rsi = new RelativeStrengthIndex();
+
+            for (int i = 20; i >= 1; i--)
+            {
+                rsi.Add(i);
+            }
+
+            Assert.That(rsi.Rsi, Is.Not.NaN);
+            Assert.That(rsi.Rsi, Is.Zero);
         }
     }
 }
