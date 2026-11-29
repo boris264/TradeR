@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using TradeR.Services.Models.Candles;
 using TradeR.Services.Models.Signals;
-using TradeR.Services.Strategies;
+using TradeR.Services.Strategies.Enums;
 using TradeR.Services.Strategies.Interfaces;
 
 namespace TradeR.Tests.Backtester.Engine.Fakes

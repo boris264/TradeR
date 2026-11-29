@@ -52,6 +52,7 @@ namespace Backtester
 
             hostBuilder.Services.AddScoped<IStrategy, MockStrategy>();
             hostBuilder.Services.AddScoped<IStrategy, TwoHundredEmaFollowingStrategy>();
+            hostBuilder.Services.AddScoped<IStrategy, EmaVwapCrossAndRsiConfirmation>();
 
             var host = hostBuilder.Build();
 

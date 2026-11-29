@@ -14,7 +14,7 @@ using TradeR.Services.Market.Interfaces;
 using TradeR.Services.Models.Candles;
 using TradeR.Services.Models.Market;
 using TradeR.Services.Models.Signals;
-using TradeR.Services.Strategies;
+using TradeR.Services.Strategies.Enums;
 using TradeR.Services.Strategies.Interfaces;
 using TradeR.SharedKernel.Common;
 using TradeR.SharedKernel.Enums;
@@ -95,6 +95,13 @@ namespace Backtester.Engine
                 {
                     strategy.Next(candle);
                     continue;
+                }
+
+                if (account.Balance <= 0)
+                {
+                    logger.LogInformation("Account has no funds left to continue the backtest!");
+
+                    break;
                 }
 
                 ProcessCandle(candle, currentSignal, trades);

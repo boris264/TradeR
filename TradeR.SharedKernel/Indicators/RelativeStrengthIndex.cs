@@ -14,6 +14,9 @@ namespace TradeR.SharedKernel.Indicators
         private double averageGainSum = 0;
         private double averageLossSum = 0;
 
+        public const double RsiOversold = 30.0;
+        public const double RsiOverbought = 70.0;
+
         public double? Rsi { get; private set; }
 
         public RelativeStrengthIndex(int period = 14)

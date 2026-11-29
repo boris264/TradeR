@@ -2,11 +2,13 @@
   "Backtests": {
     "Configurations": [
       {
-        "AssetPair": "USELESSUSD",
-        "StrategyName": "200 EMA Following",
-        "From": "2015-01-01",
-        "To": "2026-10-10",
-        "Interval": 15
+        "AssetPair": "ETHUSD",
+        "StrategyName": "9 EMA + VWAP Cross with RSI confirmation",
+        "Interval": 60,
+        "From": "2020-01-01",
+        "To": "2025-01-01",
+        "InitialBalance": 5000,
+        "RiskSize": 0.001
       }
     ]
   }

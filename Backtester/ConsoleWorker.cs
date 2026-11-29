@@ -100,6 +100,7 @@ namespace Backtester
                     IntervalMinutes = (int)x.Interval
                 }),
                 applicationShuttingDownToken))
+                .DistinctBy(x => x.AssetPair)
                 .ToDictionary(k => k.AssetPair, v => v);
 
             foreach (var config in backtestsConfiguration.Configurations)

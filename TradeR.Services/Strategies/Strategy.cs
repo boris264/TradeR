@@ -1,5 +1,6 @@
 ﻿using TradeR.Services.Models.Candles;
 using TradeR.Services.Models.Signals;
+using TradeR.Services.Strategies.Enums;
 using TradeR.Services.Strategies.Interfaces;
 
 namespace TradeR.Services.Strategies

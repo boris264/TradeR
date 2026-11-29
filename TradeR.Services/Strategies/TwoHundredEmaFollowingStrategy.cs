@@ -2,6 +2,7 @@
 using System;
 using TradeR.Services.Models.Candles;
 using TradeR.Services.Models.Signals;
+using TradeR.Services.Strategies.Enums;
 using TradeR.SharedKernel.Enums;
 using TradeR.SharedKernel.Indicators;
 

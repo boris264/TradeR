@@ -1,4 +1,4 @@
-﻿namespace TradeR.Services.Strategies
+﻿namespace TradeR.Services.Strategies.Enums
 {
     public enum StrategyState
     {
