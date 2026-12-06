@@ -3,12 +3,12 @@
     "Configurations": [
       {
         "AssetPair": "ETHUSD",
-        "StrategyName": "9 EMA + VWAP Cross with RSI confirmation",
-        "Interval": 60,
-        "From": "2020-01-01",
+        "StrategyName": "Triple RSI",
+        "Interval": 1440,
+        "From": "2016-01-01",
         "To": "2025-01-01",
-        "InitialBalance": 5000,
-        "RiskSize": 0.001
+        "InitialBalance": 100000,
+        "RiskSize": 1
       }
     ]
   }

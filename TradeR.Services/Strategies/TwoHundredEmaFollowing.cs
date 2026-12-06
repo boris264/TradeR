@@ -24,12 +24,12 @@ namespace TradeR.Services.Strategies
     /// and a short when a candle closes at or above it.
     /// </para>
     /// </summary>
-    public sealed class TwoHundredEmaFollowingStrategy : Strategy
+    public sealed class TwoHundredEmaFollowing : Strategy
     {
         private const double stopLossDeviation = 0.001; // 0.1%
 
         private readonly ExponentialMovingAverage ema;
-        private readonly ILogger<TwoHundredEmaFollowingStrategy> logger;
+        private readonly ILogger<TwoHundredEmaFollowing> logger;
 
         public override string Name => "200 EMA Following";
 
@@ -38,8 +38,8 @@ namespace TradeR.Services.Strategies
         // candles
         public override int CandlesToPreload => 1200;
 
-        public TwoHundredEmaFollowingStrategy(
-            ILogger<TwoHundredEmaFollowingStrategy> logger)
+        public TwoHundredEmaFollowing(
+            ILogger<TwoHundredEmaFollowing> logger)
         {
             var createEmaResult = ExponentialMovingAverage.Create(period: 200);
 
