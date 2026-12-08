@@ -2,12 +2,30 @@
   "Backtests": {
     "Configurations": [
       {
-        "AssetPair": "BTCUSD",
-        "StrategyName": "Buy and hold",
-        "Interval": 1440,
-        "From": "2016-01-01",
+        "AssetPair": "ETHUSD",
+        "StrategyName": "50 and 200 EMA Cross",
+        "Interval": 15,
+        "From": "2022-01-01",
         "To": "2023-01-01",
-        "InitialBalance": 1000,
+        "InitialBalance": 10000,
+        "RiskSize": 1
+      },
+      {
+        "AssetPair": "ETHUSD",
+        "StrategyName": "50 and 200 EMA Cross",
+        "Interval": 1,
+        "From": "2022-01-01",
+        "To": "2023-01-01",
+        "InitialBalance": 10000,
+        "RiskSize": 1
+      },
+      {
+        "AssetPair": "ETHUSD",
+        "StrategyName": "50 and 200 EMA Cross",
+        "Interval": 5,
+        "From": "2022-01-01",
+        "To": "2023-01-01",
+        "InitialBalance": 10000,
         "RiskSize": 1
       }
     ]
