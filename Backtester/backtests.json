@@ -2,12 +2,12 @@
   "Backtests": {
     "Configurations": [
       {
-        "AssetPair": "ETHUSD",
-        "StrategyName": "Triple RSI",
+        "AssetPair": "BTCUSD",
+        "StrategyName": "Buy and hold",
         "Interval": 1440,
         "From": "2016-01-01",
-        "To": "2025-01-01",
-        "InitialBalance": 100000,
+        "To": "2023-01-01",
+        "InitialBalance": 1000,
         "RiskSize": 1
       }
     ]
