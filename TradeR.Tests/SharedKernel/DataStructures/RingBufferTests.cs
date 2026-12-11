@@ -1,7 +1,7 @@
 ﻿using NUnit.Framework;
 using TradeR.SharedKernel.DataStructures;
 
-namespace TradeR.Tests.DataStructures
+namespace TradeR.Tests.SharedKernel.DataStructures
 {
     [TestFixture]
     public class RingBufferTests
