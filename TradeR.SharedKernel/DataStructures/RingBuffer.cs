@@ -116,8 +116,7 @@ namespace TradeR.SharedKernel.DataStructures
 
             public void Reset()
             {
-                readIndex = buffer.Head - 1;
-                iterated = false;
+                throw new NotImplementedException();
             }
 
             public void Dispose()

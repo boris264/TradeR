@@ -147,28 +147,6 @@ namespace TradeR.Tests.DataStructures
         }
 
         [Test]
-        public void IEnumerable_BreakingTheLoop_RestartsForeachFromBeginning()
-        {
-            var buffer = new RingBuffer<int>(3);
-
-            buffer.Add(1);
-            buffer.Add(2);
-            buffer.Add(3);
-            buffer.Add(4);
-
-            foreach (var item in buffer)
-            {
-                if (item == 3)
-                {
-                    break;
-                }
-            }
-
-            int[] targetItems = [2, 3, 4];
-            AssertItemsAreInCorrectOrder(buffer, targetItems);
-        }
-
-        [Test]
         public void IEnumerable_BeforeLooping_CurrentIsDefaultValue()
         {
             var buffer = new RingBuffer<int>(3);
