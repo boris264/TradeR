@@ -8,17 +8,11 @@ namespace TradeR.SharedKernel.DataStructures
     {
         private readonly T[] values;
 
-        public T this[int index]
-        {
-            get
-            {
-                return values[index];
-            }
-        }
+        public T this[int index] => values[index];
 
-        public bool Iterated { get; private set; }
+        public bool IsFull => Count == Capacity;
 
-        public int NextIndex { get; private set; }
+        public int Head { get; private set; }
 
         public int Count { get; private set; }
 
@@ -38,7 +32,7 @@ namespace TradeR.SharedKernel.DataStructures
                 Count++;
             }
 
-            values[NextIndex++] = value;
+            values[Head++] = value;
 
             Reset();
         }
@@ -52,32 +46,30 @@ namespace TradeR.SharedKernel.DataStructures
 
             discarded = default;
 
-            if (Iterated)
+            if (IsFull)
             {
-                discarded = values[NextIndex];
+                discarded = values[Head];
             }
 
-            values[NextIndex++] = value;
+            values[Head++] = value;
 
             Reset();
 
-            return Iterated;
+            return IsFull;
         }
 
         public void Clear()
         {
             Array.Clear(values);
-            NextIndex = 0;
+            Head = 0;
             Count = 0;
-            Iterated = false;
         }
 
         private void Reset()
         {
-            if (NextIndex == Capacity)
+            if (Head == Capacity)
             {
-                NextIndex = 0;
-                Iterated = true;
+                Head = 0;
             }
         }
 
@@ -103,7 +95,7 @@ namespace TradeR.SharedKernel.DataStructures
 
             public RingBufferEnumerator(RingBuffer<T> buffer)
             {
-                this.readIndex = buffer.Iterated ? buffer.NextIndex - 1 : -1;
+                this.readIndex = buffer.IsFull ? buffer.Head - 1 : -1;
                 this.buffer = buffer;
             }
 
@@ -118,13 +110,13 @@ namespace TradeR.SharedKernel.DataStructures
                 }
 
                 return iterated
-                    ? readIndex != buffer.NextIndex
+                    ? readIndex != buffer.Head
                     : (readIndex < buffer.Count && readIndex < buffer.Capacity);
             }
 
             public void Reset()
             {
-                readIndex = buffer.NextIndex - 1;
+                readIndex = buffer.Head - 1;
                 iterated = false;
             }
 

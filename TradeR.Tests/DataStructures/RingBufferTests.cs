@@ -61,6 +61,25 @@ namespace TradeR.Tests.DataStructures
         }
 
         [Test]
+        public void Add_ReplacingEveryItemTwice_ReturnsCorrectValues()
+        {
+            var buffer = new RingBuffer<int>(3);
+
+            for (int i = 0; i < 9; i++)
+            {
+                buffer.Add(i);
+            }
+
+            int j = 6;
+            foreach (var item in buffer)
+            {
+                Assert.That(item, Is.EqualTo(j++));
+            }
+
+            Assert.That(j, Is.EqualTo(9));
+        }
+
+        [Test]
         public void Clear_CallingTheMethod_ClearsTheBuffer()
         {
             var buffer = new RingBuffer<int>(3);
@@ -75,6 +94,24 @@ namespace TradeR.Tests.DataStructures
 
             buffer.Add(1);
             Assert.That(buffer[0], Is.EqualTo(1));
+        }
+
+        [Test]
+        public void Clear_ClearingTheBufferThenAddingOneItemAndIterating_ReturnsOnlyTheOneItem()
+        {
+            var buffer = new RingBuffer<int>(3);
+            buffer.Add(1);
+            buffer.Add(2);
+            buffer.Add(3);
+
+            Assert.That(buffer[0], Is.EqualTo(1));
+
+            buffer.Clear();
+            Assert.That(buffer[0], Is.Default);
+
+            buffer.Add(3);
+
+            AssertItemsAreInCorrectOrder(buffer, [3]);
         }
 
         [Test]
@@ -165,6 +202,20 @@ namespace TradeR.Tests.DataStructures
             Assert.That(i, Is.EqualTo(4));
         }
 
+        [Test]
+        public void IEnumerable_IteratingOverEmptyList_DoesntEnterForeach()
+        {
+            var buffer = new RingBuffer<int>(3);
+
+            int i = 1;
+            foreach (var _ in buffer)
+            {
+                i++;
+            }
+
+            Assert.That(i, Is.EqualTo(1));
+        }
+
         private static void AssertItemsAreInCorrectOrder(RingBuffer<int> buffer, int[] targetItems)
         {
             int i = 0;
@@ -172,6 +223,8 @@ namespace TradeR.Tests.DataStructures
             {
                 Assert.That(item, Is.EqualTo(targetItems[i++]));
             }
+
+            Assert.That(i, Is.EqualTo(targetItems.Length));
         }
     }
 }
