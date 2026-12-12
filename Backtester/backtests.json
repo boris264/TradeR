@@ -3,30 +3,39 @@
     "Configurations": [
       {
         "AssetPair": "ETHUSD",
-        "StrategyName": "50 and 200 EMA Cross",
+        "StrategyName": "Donchian Channels Breakout",
+        "Interval": 60,
+        "From": "2022-01-01",
+        "To": "2024-01-01",
+        "InitialBalance": 50000,
+        "RiskSize": 0.001
+      },
+      {
+        "AssetPair": "ETHUSD",
+        "StrategyName": "Donchian Channels Breakout",
         "Interval": 15,
         "From": "2022-01-01",
-        "To": "2023-01-01",
-        "InitialBalance": 10000,
-        "RiskSize": 1
+        "To": "2024-01-01",
+        "InitialBalance": 50000,
+        "RiskSize": 0.001
       },
       {
         "AssetPair": "ETHUSD",
-        "StrategyName": "50 and 200 EMA Cross",
+        "StrategyName": "Donchian Channels Breakout",
         "Interval": 1,
         "From": "2022-01-01",
-        "To": "2023-01-01",
-        "InitialBalance": 10000,
-        "RiskSize": 1
+        "To": "2024-01-01",
+        "InitialBalance": 50000,
+        "RiskSize": 0.001
       },
       {
         "AssetPair": "ETHUSD",
-        "StrategyName": "50 and 200 EMA Cross",
+        "StrategyName": "Donchian Channels Breakout",
         "Interval": 5,
         "From": "2022-01-01",
-        "To": "2023-01-01",
-        "InitialBalance": 10000,
-        "RiskSize": 1
+        "To": "2024-01-01",
+        "InitialBalance": 50000,
+        "RiskSize": 0.001
       }
     ]
   }
