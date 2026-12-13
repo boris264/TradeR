@@ -1,4 +1,4 @@
-﻿using System;
+﻿using TradeR.SharedKernel.Common;
 using TradeR.SharedKernel.DataStructures;
 
 namespace TradeR.SharedKernel.Indicators
@@ -32,14 +32,7 @@ namespace TradeR.SharedKernel.Indicators
             }
 
             var average = sum / window.Capacity;
-
-            double standardDeviation = 0;
-            foreach (var item in window)
-            {
-                standardDeviation += Math.Pow(item - average, 2);
-            }
-
-            standardDeviation = Math.Sqrt(standardDeviation / window.Capacity);
+            var standardDeviation = StandardDeviationCalculator.Calculate(window, average);
 
             return new Models.BollingerBands(
                 Middle: average,
