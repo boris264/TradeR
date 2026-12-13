@@ -1,6 +1,6 @@
 ﻿namespace TradeR.SharedKernel.Models
 {
-    public record struct Macd(
+    public readonly record struct Macd(
         double MacdLine,
         double SignalLine,
         double Histogram,

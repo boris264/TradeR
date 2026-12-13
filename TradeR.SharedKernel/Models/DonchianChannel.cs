@@ -1,6 +1,6 @@
 ﻿namespace TradeR.SharedKernel.Models
 {
-    public record struct DonchianChannel(
+    public readonly record struct DonchianChannel(
         double High,
         double Low,
         double Middle);
