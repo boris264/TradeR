@@ -1,7 +1,8 @@
 ﻿using System;
+using TradeR.SharedKernel.Indicators.Trend;
 using TradeR.SharedKernel.Models;
 
-namespace TradeR.SharedKernel.Indicators
+namespace TradeR.SharedKernel.Indicators.Momentum
 {
     /// <summary>
     /// Moving average convergence divergence (MACD): the MACD line is the short EMA minus the long EMA of the closes,

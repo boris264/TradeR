@@ -3,7 +3,7 @@ using TradeR.Services.Models.Signals;
 using TradeR.Services.Strategies.Enums;
 using TradeR.SharedKernel.Common;
 using TradeR.SharedKernel.Enums;
-using TradeR.SharedKernel.Indicators;
+using TradeR.SharedKernel.Indicators.Volatility;
 using TradeR.SharedKernel.Models;
 
 namespace TradeR.Services.Strategies

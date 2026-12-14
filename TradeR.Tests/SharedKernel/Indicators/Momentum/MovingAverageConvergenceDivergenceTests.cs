@@ -1,8 +1,8 @@
 ﻿using NUnit.Framework;
-using TradeR.SharedKernel.Indicators;
+using TradeR.SharedKernel.Indicators.Momentum;
 using TradeR.SharedKernel.Models;
 
-namespace TradeR.Tests.SharedKernel.Indicators
+namespace TradeR.Tests.SharedKernel.Indicators.Momentum
 {
     [TestFixture]
     public class MovingAverageConvergenceDivergenceTests

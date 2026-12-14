@@ -1,7 +1,7 @@
 ﻿using System.Linq;
 using TradeR.SharedKernel.DataStructures;
 
-namespace TradeR.SharedKernel.Indicators
+namespace TradeR.SharedKernel.Indicators.Momentum
 {
     /// <summary>
     /// Rate of change (ROC): how much the close has moved, in percent, compared with the close <c>period</c> candles ago.

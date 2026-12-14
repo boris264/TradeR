@@ -1,7 +1,7 @@
 using System;
 using TradeR.SharedKernel.Results;
 
-namespace TradeR.SharedKernel.Indicators
+namespace TradeR.SharedKernel.Indicators.Trend
 {
     /// <summary>
     /// Simple moving average: the average of the last <see cref="Period"/> values.

@@ -1,7 +1,8 @@
 ﻿using NUnit.Framework;
-using TradeR.SharedKernel.Indicators;
+using TradeR.SharedKernel.Indicators.Volatility;
+using TradeR.SharedKernel.Models;
 
-namespace TradeR.Tests.SharedKernel.Indicators
+namespace TradeR.Tests.SharedKernel.Indicators.Volatility
 {
     [TestFixture]
     public class BollingerBandsTests
@@ -25,7 +26,7 @@ namespace TradeR.Tests.SharedKernel.Indicators
             var bollingerBands = new BollingerBands(period: 8);
             var values = new double[] { 2, 4, 4, 4, 5, 5, 7, 9 };
 
-            TradeR.SharedKernel.Models.BollingerBands? bands = null;
+            BollingerBand? bands = null;
             foreach (var val in values)
             {
                 bands = bollingerBands.Add(val);
@@ -46,7 +47,7 @@ namespace TradeR.Tests.SharedKernel.Indicators
             var bollingerBands = new BollingerBands(period: 8);
             var values = new double[] { 2, 4, 4, 4, 5, 5, 7, 9 };
 
-            TradeR.SharedKernel.Models.BollingerBands? bands = null;
+            BollingerBand? bands = null;
             foreach (var val in values)
             {
                 bands = bollingerBands.Add(val);

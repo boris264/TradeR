@@ -1,7 +1,8 @@
 ﻿using System;
 using TradeR.SharedKernel.Extensions;
+using TradeR.SharedKernel.Indicators.Trend;
 
-namespace TradeR.SharedKernel.Indicators
+namespace TradeR.SharedKernel.Indicators.Volatility
 {
     public sealed class AverageTrueRange
     {

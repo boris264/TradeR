@@ -1,7 +1,8 @@
 ﻿using TradeR.SharedKernel.Common;
 using TradeR.SharedKernel.DataStructures;
+using TradeR.SharedKernel.Models;
 
-namespace TradeR.SharedKernel.Indicators
+namespace TradeR.SharedKernel.Indicators.Volatility
 {
     public sealed class BollingerBands
     {
@@ -16,7 +17,7 @@ namespace TradeR.SharedKernel.Indicators
             this.deviationsAmount = deviationsAmount;
         }
 
-        public Models.BollingerBands? Add(double closingPrice)
+        public BollingerBand? Add(double closingPrice)
         {
             sum += closingPrice;
             var didDiscard = window.Add(closingPrice, out var discarded);
@@ -34,7 +35,7 @@ namespace TradeR.SharedKernel.Indicators
             var average = sum / window.Capacity;
             var standardDeviation = StandardDeviationCalculator.Calculate(window, average);
 
-            return new Models.BollingerBands(
+            return new BollingerBand(
                 Middle: average,
                 UpperBand: average + deviationsAmount * standardDeviation,
                 LowerBand: average - deviationsAmount * standardDeviation);

@@ -1,10 +1,10 @@
 using System;
 using System.Linq;
 using NUnit.Framework;
-using TradeR.SharedKernel.Indicators;
+using TradeR.SharedKernel.Indicators.Trend;
 using TradeR.SharedKernel.Results;
 
-namespace TradeR.Tests.SharedKernel.Indicators
+namespace TradeR.Tests.SharedKernel.Indicators.Trend
 {
     [TestFixture]
     public class SimpleMovingAverageTests

@@ -4,7 +4,7 @@ using TradeR.Services.Models.Candles;
 using TradeR.Services.Models.Signals;
 using TradeR.Services.Strategies.Enums;
 using TradeR.SharedKernel.Enums;
-using TradeR.SharedKernel.Indicators;
+using TradeR.SharedKernel.Indicators.Trend;
 
 namespace TradeR.Services.Strategies
 {

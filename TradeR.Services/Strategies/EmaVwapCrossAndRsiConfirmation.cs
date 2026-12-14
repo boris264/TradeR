@@ -5,7 +5,9 @@ using TradeR.Services.Models.Signals;
 using TradeR.Services.Strategies.Enums;
 using TradeR.SharedKernel.Common;
 using TradeR.SharedKernel.Enums;
-using TradeR.SharedKernel.Indicators;
+using TradeR.SharedKernel.Indicators.Momentum;
+using TradeR.SharedKernel.Indicators.Trend;
+using TradeR.SharedKernel.Indicators.Volume;
 using TradeR.SharedKernel.Models;
 
 namespace TradeR.Services.Strategies

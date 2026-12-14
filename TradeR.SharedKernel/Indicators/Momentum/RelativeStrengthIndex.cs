@@ -1,6 +1,6 @@
 ﻿using System;
 
-namespace TradeR.SharedKernel.Indicators
+namespace TradeR.SharedKernel.Indicators.Momentum
 {
     public sealed class RelativeStrengthIndex
     {

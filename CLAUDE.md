@@ -41,7 +41,13 @@ Projects and dependencies (arrows point to what is referenced):
 
 - **TradeR.SharedKernel**: no dependencies. Contains the platform-independent building blocks:
   - `Results/`: `Result`, `Result<T>`, `Error`.
-  - `Indicators/`: SMA, EMA, VWAP, `IndicatorErrors`.
+  - `Indicators/`: `IndicatorErrors`, and the indicators grouped by what they measure, each folder with its own namespace (e.g. `TradeR.SharedKernel.Indicators.Trend`).
+    - `Trend/`: SMA, EMA.
+    - `Momentum/`: RSI, rate of change, MACD.
+    - `Volatility/`: ATR, Bollinger Bands, Donchian channels.
+    - `Volume/`: VWAP.
+  - `Models/`: `RiskReward`, and the indicators' result types `Macd`, `BollingerBand` and `DonchianChannel`.
+  - `DataStructures/`: `RingBuffer<T>`, used by the window-based indicators.
   - `Common/PnLCalculator`: a generic P&L calculator, not tied to any exchange. The fee is passed to its constructor. A partial close pays only its share of the opening fee. Invalid input throws.
   - `Enums/`: `PositionDirection` (`Long`, `Short`) and `AnchorPoint` (`Session`, `Week`, `Month`, used by VWAP).
   - `Extensions/`: `ArgumentException.ThrowIfNotUtc`.
@@ -80,6 +86,7 @@ Projects and dependencies (arrows point to what is referenced):
 - **Prices and volumes are `double` everywhere**, matching the `DOUBLE PRECISION` columns.
 
 ### Indicators (`TradeR.SharedKernel/Indicators`)
+- They're grouped into `Trend/`, `Momentum/`, `Volatility/` and `Volume/`, with matching namespaces. A new indicator goes in the folder for what it measures, and its tests go in the same category folder under `TradeR.Tests/SharedKernel/Indicators/`.
 - They take raw `double` values, never platform models like `ApiKrakenOhlcCandle`, so they work with any data source.
 - Values must only depend on inputs up to their own index, to avoid look-ahead bias in backtests.
 

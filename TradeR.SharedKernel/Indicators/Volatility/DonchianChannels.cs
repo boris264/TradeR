@@ -2,7 +2,7 @@
 using TradeR.SharedKernel.DataStructures;
 using TradeR.SharedKernel.Models;
 
-namespace TradeR.SharedKernel.Indicators
+namespace TradeR.SharedKernel.Indicators.Volatility
 {
     /// <summary>
     /// Donchian channels: the highest high and the lowest low of the last <c>period</c> candles, and the middle between them.

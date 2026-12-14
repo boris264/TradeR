@@ -1,8 +1,8 @@
 ﻿using NUnit.Framework;
 using System.Collections.Generic;
-using TradeR.SharedKernel.Indicators;
+using TradeR.SharedKernel.Indicators.Momentum;
 
-namespace TradeR.Tests.SharedKernel.Indicators
+namespace TradeR.Tests.SharedKernel.Indicators.Momentum
 {
     [TestFixture]
     public class RelativeStrengthIndexTests

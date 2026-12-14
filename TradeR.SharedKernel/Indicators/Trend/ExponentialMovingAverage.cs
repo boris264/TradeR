@@ -1,7 +1,7 @@
 using System;
 using TradeR.SharedKernel.Results;
 
-namespace TradeR.SharedKernel.Indicators
+namespace TradeR.SharedKernel.Indicators.Trend
 {
     /// <summary>
     /// Exponential moving average with smoothing factor <c>k = 2 / (period + 1)</c>, seeded with the simple average of

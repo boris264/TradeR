@@ -1,9 +1,9 @@
 ﻿using NUnit.Framework;
 using System;
 using TradeR.SharedKernel.Enums;
-using TradeR.SharedKernel.Indicators;
+using TradeR.SharedKernel.Indicators.Volume;
 
-namespace TradeR.Tests.SharedKernel.Indicators
+namespace TradeR.Tests.SharedKernel.Indicators.Volume
 {
     [TestFixture]
     public class VolumeWeightedAveragePriceTests

@@ -1,8 +1,8 @@
 ﻿using NUnit.Framework;
-using TradeR.SharedKernel.Indicators;
+using TradeR.SharedKernel.Indicators.Volatility;
 using TradeR.SharedKernel.Models;
 
-namespace TradeR.Tests.SharedKernel.Indicators
+namespace TradeR.Tests.SharedKernel.Indicators.Volatility
 {
     [TestFixture]
     public class DonchianChannelsTests

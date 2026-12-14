@@ -2,7 +2,7 @@
 using TradeR.SharedKernel.Enums;
 using TradeR.SharedKernel.Results;
 
-namespace TradeR.SharedKernel.Indicators
+namespace TradeR.SharedKernel.Indicators.Volume
 {
     public sealed class VolumeWeightedAveragePrice
     {
