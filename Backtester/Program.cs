@@ -58,6 +58,7 @@ namespace Backtester
             hostBuilder.Services.AddScoped<IStrategy, FiftyAndTwoHundredEmaCross>();
             hostBuilder.Services.AddScoped<IStrategy, DonchianBreakout>();
             hostBuilder.Services.AddScoped<IStrategy, ConnorsRsiTwo>();
+            hostBuilder.Services.AddScoped<IStrategy, BollingerBandsAndRsiMeanReversion>();
 
             var host = hostBuilder.Build();
 
