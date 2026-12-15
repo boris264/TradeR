@@ -3,39 +3,30 @@
     "Configurations": [
       {
         "AssetPair": "ETHUSD",
-        "StrategyName": "Donchian Channels Breakout",
+        "StrategyName": "Larry Connors RSI 2",
+        "Interval": 1440,
+        "From": "2022-01-01",
+        "To": "2024-01-01",
+        "InitialBalance": 10000,
+        "RiskSize": 1
+      },
+      {
+        "AssetPair": "ETHUSD",
+        "StrategyName": "Larry Connors RSI 2",
         "Interval": 60,
         "From": "2022-01-01",
         "To": "2024-01-01",
-        "InitialBalance": 50000,
-        "RiskSize": 0.001
+        "InitialBalance": 10000,
+        "RiskSize": 1
       },
       {
         "AssetPair": "ETHUSD",
-        "StrategyName": "Donchian Channels Breakout",
+        "StrategyName": "Larry Connors RSI 2",
         "Interval": 15,
         "From": "2022-01-01",
         "To": "2024-01-01",
-        "InitialBalance": 50000,
-        "RiskSize": 0.001
-      },
-      {
-        "AssetPair": "ETHUSD",
-        "StrategyName": "Donchian Channels Breakout",
-        "Interval": 1,
-        "From": "2022-01-01",
-        "To": "2024-01-01",
-        "InitialBalance": 50000,
-        "RiskSize": 0.001
-      },
-      {
-        "AssetPair": "ETHUSD",
-        "StrategyName": "Donchian Channels Breakout",
-        "Interval": 5,
-        "From": "2022-01-01",
-        "To": "2024-01-01",
-        "InitialBalance": 50000,
-        "RiskSize": 0.001
+        "InitialBalance": 10000,
+        "RiskSize": 1
       }
     ]
   }

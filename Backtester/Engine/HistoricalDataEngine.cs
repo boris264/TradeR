@@ -219,7 +219,7 @@ namespace Backtester.Engine
 
         private void OpenPosition(EntrySignal signal, OhlcvtCandle candle)
         {
-            var amountToBuyBasedOnRiskSize = Math.Abs(account.RiskAmount / (candle.Open - signal.StopLossPrice));
+            var amountToBuyBasedOnRiskSize = Math.Abs(account.RiskAmount / (candle.Open - (signal.StopLossPrice ?? 0)));
             var maxAmountAffordable = account.Balance / (candle.Open * (1 + fee));
             var amountToBuy = Math.Min(amountToBuyBasedOnRiskSize, maxAmountAffordable);
             var mainOrder = new Order()
@@ -241,7 +241,10 @@ namespace Backtester.Engine
                 openPosition.PlaceTakeProfit(amountToBuy, signal.TakeProfitPrice.Value);
             }
 
-            openPosition.PlaceStopLoss(amountToBuy, signal.StopLossPrice);
+            if (signal.StopLossPrice != null)
+            {
+                openPosition.PlaceStopLoss(amountToBuy, signal.StopLossPrice.Value);
+            }
         }
 
         private void ClosePosition(double price, long timestamp, string reason, List<TradeRow> trades)
