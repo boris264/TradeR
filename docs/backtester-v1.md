@@ -16,6 +16,7 @@
 - Multi-currency (quote currency conversion) and portfolios (several pairs sharing one balance)
 - Parameter optimisation and walk-forward testing
 - Finer fills: resolving a candle that hits both stop and target with smaller intervals or trade data
+- Multi-timeframe strategies
 
 ---
 
