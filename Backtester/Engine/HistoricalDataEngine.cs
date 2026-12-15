@@ -32,6 +32,7 @@ namespace Backtester.Engine
         private readonly IStrategy strategy;
         private readonly ILogger<HistoricalDataEngine> logger;
         private readonly PnLCalculator pnLCalculator;
+        private readonly PositionManager positionManager;
         private readonly double fee;
 
         public string AssetPair => engineConfiguration.AssetPair;
@@ -54,6 +55,7 @@ namespace Backtester.Engine
                 Balance = engineConfiguration.InitialBalance,
                 RiskSize = engineConfiguration.RiskSize
             };
+            positionManager = new PositionManager(fee, account);
         }
 
         public async Task<Result<IEnumerable<TradeRow>>> StartAsync(CancellationToken cancellationToken)
@@ -128,21 +130,29 @@ namespace Backtester.Engine
                 if (signalType == SignalType.Entry && openPosition == null)
                 {
                     var entrySignal = (EntrySignal)currentSignal;
-                    if (CanOpenPosition(entrySignal, candle))
-                    {
-                        OpenPosition(entrySignal, candle);
-                        strategy.ChangeState(GetStrategyStateFromPosition(openPosition!.Direction));
 
-                        logger.LogInformation(
-                            "Opened {Direction} position using a signal from the {Strategy} strategy, reason {Reason}",
-                            openPosition.Direction,
-                            strategy.Name,
-                            entrySignal.Reason);
+                    var openPositionResult = positionManager.OpenPosition(
+                        candle.Open,
+                        entrySignal.TakeProfitPrice,
+                        entrySignal.StopLossPrice,
+                        entrySignal.Direction,
+                        candle.Timestamp,
+                        entrySignal.Reason);
+
+                    if (openPositionResult.IsFailure)
+                    {
+                        logger.LogWarning(openPositionResult.Error.ToString());
+
+                        return;
                     }
+
+                    openPosition = openPositionResult.Value;
+                    strategy.ChangeState(GetStrategyStateFromPosition(openPosition!.Direction));
                 }
                 else if (signalType == SignalType.Exit && openPosition != null)
                 {
                     var exitSignal = currentSignal as ExitSignal;
+
                     logger.LogInformation(
                             "Closed {Direction} position using a signal from the {Strategy} strategy, reason {Reason}",
                             openPosition.Direction,
@@ -150,7 +160,6 @@ namespace Backtester.Engine
                             exitSignal!.Reason);
 
                     ClosePosition(candle.Open, candle.Timestamp, exitSignal!.Reason, trades);
-                    strategy.ChangeState(StrategyState.Idle);
                 }
             }
 
@@ -173,7 +182,6 @@ namespace Backtester.Engine
                             strategy.Name);
 
                     ClosePosition(openPosition.StopLoss!.Price, candle.Timestamp, "Stop Loss", trades);
-                    strategy.ChangeState(StrategyState.Idle);
                 }
                 else if (takeProfitCompareFunc())
                 {
@@ -183,91 +191,23 @@ namespace Backtester.Engine
                             strategy.Name);
 
                     ClosePosition(openPosition.TakeProfit!.Price, candle.Timestamp, "Take Profit", trades);
-                    strategy.ChangeState(StrategyState.Idle);
                 }
-            }
-        }
-
-        private bool CanOpenPosition(EntrySignal signal, OhlcvtCandle candle)
-        {
-            if (account.Balance <= 0)
-            {
-                logger.LogInformation(
-                    "Entry at {Timestamp} skipped: the account balance is {Balance}",
-                    candle.Timestamp,
-                    account.Balance);
-
-                return false;
-            }
-
-            var fillIsPastStop = signal.Direction == PositionDirection.Long
-                                     ? candle.Open <= signal.StopLossPrice
-                                     : candle.Open >= signal.StopLossPrice;
-            if (fillIsPastStop)
-            {
-                logger.LogInformation(
-                    "Entry at {Timestamp} skipped: the fill price {Price} is already past the stop loss {StopLoss}",
-                    candle.Timestamp,
-                    candle.Open,
-                    signal.StopLossPrice);
-
-                return false;
-            }
-
-            return true;
-        }
-
-        private void OpenPosition(EntrySignal signal, OhlcvtCandle candle)
-        {
-            var amountToBuyBasedOnRiskSize = Math.Abs(account.RiskAmount / (candle.Open - (signal.StopLossPrice ?? 0)));
-            var maxAmountAffordable = account.Balance / (candle.Open * (1 + fee));
-            var amountToBuy = Math.Min(amountToBuyBasedOnRiskSize, maxAmountAffordable);
-            var mainOrder = new Order()
-            {
-                Type = signal.Direction == PositionDirection.Long
-                           ? OrderType.Buy
-                           : OrderType.Sell,
-                Amount = amountToBuy,
-                Price = candle.Open
-            };
-            openPosition = new Position(
-                signal.Direction,
-                mainOrder,
-                candle.Timestamp,
-                signal.Reason);
-
-            if (signal.TakeProfitPrice != null)
-            {
-                openPosition.PlaceTakeProfit(amountToBuy, signal.TakeProfitPrice.Value);
-            }
-
-            if (signal.StopLossPrice != null)
-            {
-                openPosition.PlaceStopLoss(amountToBuy, signal.StopLossPrice.Value);
             }
         }
 
         private void ClosePosition(double price, long timestamp, string reason, List<TradeRow> trades)
         {
-            if (openPosition == null)
-            {
-                return;
-            }
-
-            var closeOrder = new Order()
-            {
-                Type = openPosition.Direction == PositionDirection.Long
-                           ? OrderType.Sell
-                           : OrderType.Buy,
-                Amount = openPosition.OpenOrder.Amount,
-                Price = price
-            };
-            openPosition.Close(closeOrder, timestamp, reason);
+            positionManager.ClosePosition(
+                        openPosition!,
+                        price,
+                        timestamp,
+                        reason);
 
             var trade = NewTradeRow();
             trades.Add(trade);
 
             openPosition = null;
+            strategy.ChangeState(StrategyState.Idle);
         }
 
         private TradeRow NewTradeRow()
@@ -317,7 +257,7 @@ namespace Backtester.Engine
             };
         }
 
-        private StrategyState GetStrategyStateFromPosition(PositionDirection positionDirection)
+        private static StrategyState GetStrategyStateFromPosition(PositionDirection positionDirection)
             => positionDirection switch
             {
                 PositionDirection.Long => StrategyState.LongPositionOpened,
