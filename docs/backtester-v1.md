@@ -1,7 +1,5 @@
 # Backtester v1 — Definition of Done
 
----
-
 ## 1. What v1 is
 
 **One sentence:** A backtester that replays Kraken candle history through pluggable strategies, stores every trade, and shows the results in a web frontend, with Excel output from the console app.
