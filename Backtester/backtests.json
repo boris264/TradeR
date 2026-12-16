@@ -3,35 +3,17 @@
     "Configurations": [
       {
         "AssetPair": "ETHUSD",
-        "StrategyName": "Bollinger Bands + RSI Mean Reversion",
-        "Interval": 60,
-        "From": "2022-01-01",
-        "To": "2024-01-01",
-        "InitialBalance": 10000,
-        "RiskSize": 0.01
-      },
-      {
-        "AssetPair": "ETHUSD",
-        "StrategyName": "Bollinger Bands + RSI Mean Reversion",
-        "Interval": 240,
-        "From": "2022-01-01",
-        "To": "2024-01-01",
-        "InitialBalance": 10000,
-        "RiskSize": 0.01
-      },
-      {
-        "AssetPair": "ETHUSD",
-        "StrategyName": "Bollinger Bands + RSI Mean Reversion",
-        "Interval": 1440,
-        "From": "2022-01-01",
-        "To": "2024-01-01",
-        "InitialBalance": 10000,
-        "RiskSize": 0.01
-      },
-      {
-        "AssetPair": "ETHUSD",
-        "StrategyName": "Bollinger Bands + RSI Mean Reversion",
+        "StrategyName": "Z-Score Mean Reversion",
         "Interval": 15,
+        "From": "2022-01-01",
+        "To": "2024-01-01",
+        "InitialBalance": 10000,
+        "RiskSize": 0.01
+      },
+      {
+        "AssetPair": "ETHUSD",
+        "StrategyName": "Z-Score Mean Reversion",
+        "Interval": 60,
         "From": "2022-01-01",
         "To": "2024-01-01",
         "InitialBalance": 10000,
