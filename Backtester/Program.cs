@@ -60,6 +60,7 @@ namespace Backtester
             hostBuilder.Services.AddScoped<IStrategy, ConnorsRsiTwo>();
             hostBuilder.Services.AddScoped<IStrategy, BollingerBandsAndRsiMeanReversion>();
             hostBuilder.Services.AddScoped<IStrategy, ZScoreReversion>();
+            hostBuilder.Services.AddScoped<IStrategy, OpeningRangeBreakout>();
 
             var host = hostBuilder.Build();
 

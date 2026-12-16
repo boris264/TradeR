@@ -3,8 +3,8 @@
     "Configurations": [
       {
         "AssetPair": "ETHUSD",
-        "StrategyName": "Z-Score Mean Reversion",
-        "Interval": 15,
+        "StrategyName": "Opening Range Breakout (UTC)",
+        "Interval": 60,
         "From": "2022-01-01",
         "To": "2024-01-01",
         "InitialBalance": 10000,
@@ -12,8 +12,8 @@
       },
       {
         "AssetPair": "ETHUSD",
-        "StrategyName": "Z-Score Mean Reversion",
-        "Interval": 60,
+        "StrategyName": "Opening Range Breakout (UTC)",
+        "Interval": 15,
         "From": "2022-01-01",
         "To": "2024-01-01",
         "InitialBalance": 10000,
