@@ -1,6 +1,6 @@
 ﻿using System;
 
-namespace Backtester.Models
+namespace TradeR.Services.Models.User
 {
     internal class Account
     {

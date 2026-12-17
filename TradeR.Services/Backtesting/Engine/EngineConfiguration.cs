@@ -4,7 +4,7 @@ using TradeR.SharedKernel.Extensions;
 
 namespace Backtester.Engine
 {
-    internal class EngineConfiguration : IEquatable<EngineConfiguration>
+    public class EngineConfiguration : IEquatable<EngineConfiguration>
     {
         public EngineConfiguration(
             string assetPair,
@@ -13,6 +13,7 @@ namespace Backtester.Engine
             DateTime to,
             MarketInterval interval,
             double riskSize,
+            MarketContext marketContext,
             double initialBalance = 5000.0)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(assetPair, nameof(assetPair));
@@ -31,6 +32,7 @@ namespace Backtester.Engine
             Interval = interval;
             InitialBalance = initialBalance;
             RiskSize = riskSize;
+            MarketContext = marketContext;
         }
         public string AssetPair { get; init; }
 
@@ -45,6 +47,8 @@ namespace Backtester.Engine
         public double InitialBalance { get; init; }
 
         public double RiskSize { get; init; }
+
+        public MarketContext MarketContext { get; init; }
 
         public bool Equals(EngineConfiguration? other)
         {
