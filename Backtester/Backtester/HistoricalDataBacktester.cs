@@ -1,7 +1,6 @@
 ﻿using Backtester.Backtester.Interfaces;
 using Backtester.Engine;
 using Backtester.Mappings;
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using System;
 using System.Collections.Concurrent;
@@ -10,8 +9,8 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using TradeR.Infrastructure.Interfaces;
+using TradeR.Services.Backtesting.Interfaces;
 using TradeR.Services.Models.Trades;
-using TradeR.Services.Strategies.Interfaces;
 
 namespace Backtester.Backtester
 {
@@ -19,17 +18,16 @@ namespace Backtester.Backtester
     {
         private readonly ITradeWriter tradeWriter;
         private readonly ILogger<HistoricalDataBacktester> logger;
-        private readonly IServiceScopeFactory serviceScopeFactory;
+        private readonly IBacktestingService backtestingService;
 
         public HistoricalDataBacktester(
             ITradeWriter tradeWriter,
             ILogger<HistoricalDataBacktester> logger,
-            IServiceScopeFactory serviceScopeFactory)
+            IBacktestingService backtestingService)
         {
             this.tradeWriter = tradeWriter;
             this.logger = logger;
-            this.serviceScopeFactory = serviceScopeFactory;
-
+            this.backtestingService = backtestingService;
         }
 
         public async Task RunAsync(
@@ -41,46 +39,24 @@ namespace Backtester.Backtester
                 var producedTrades = new ConcurrentBag<Trade>();
                 await Parallel.ForEachAsync(engineConfigurations, cancellationToken, async (e, c) =>
                 {
-                    try
+                    var backtestResult = await backtestingService.RunAsync(
+                        e,
+                        c);
+
+                    if (backtestResult.IsSuccess)
                     {
-                        using var scope = serviceScopeFactory.CreateScope();
-
-                        var selectedStrategy = scope.ServiceProvider
-                            .GetServices<IStrategy>()
-                            .FirstOrDefault(s => s.Name == e.StrategyName);
-
-                        if (selectedStrategy == null)
-                        {
-                            logger.LogWarning("No strategy named {StrategyName} was found, skipping backtest {Backtest}", e.StrategyName, e);
-                            return;
-                        }
-
-                        var engine = new SimulationEngine(
-                            e,
-                            selectedStrategy,
-                            scope);
-
-                        var result = await engine.StartAsync(c);
-
-                        if (result.IsSuccess)
-                        {
-                            result.Value.ToList().ForEach(producedTrades.Add);
-                        }
-                        else
-                        {
-                            logger.LogError(
-                                "An error occurred with backtest with the parameters {Backtest}, message: {Error}",
-                                e,
-                                result.Error);
-                        }
+                        backtestResult.Value.ToList().ForEach(producedTrades.Add);
                     }
-                    catch (Exception ex) when (ex is not OperationCanceledException || !c.IsCancellationRequested)
+                    else
                     {
-                        logger.LogError(ex, "Backtest {Backtest} failed, the other backtests continue", e);
+                        logger.LogError(
+                            "An error occurred with backtest with the parameters {Backtest}, message: {Error}",
+                            e,
+                            backtestResult.Error);
                     }
                 });
 
-                if (producedTrades.Count == 0)
+                if (producedTrades.IsEmpty)
                 {
                     logger.LogInformation("No trades were generated from the selected backtests.");
                     return;

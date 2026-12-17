@@ -8,7 +8,7 @@ using TradeR.SharedKernel.Results;
 
 namespace TradeR.Infrastructure.Services
 {
-    public class TradeWriter : ITradeWriter
+    public class ExcelTradeWriter : ITradeWriter
     {
         private static readonly string tradesTemplateName = Path.Join("Templates", "BacktestTemplate.xlsx");
         private static readonly string tradesWorksheetName = "Trades";

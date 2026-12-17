@@ -12,6 +12,8 @@ using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using TradeR.Infrastructure.DependencyInjection;
+using TradeR.Services.Backtesting;
+using TradeR.Services.Backtesting.Interfaces;
 using TradeR.Services.Market;
 using TradeR.Services.Market.Interfaces;
 using TradeR.Services.Strategies;
@@ -49,6 +51,7 @@ namespace Backtester
             hostBuilder.Services.AddSingleton<ConsoleWorker>();
             hostBuilder.Services.AddScoped<IBacktester<EngineConfiguration>, HistoricalDataBacktester>();
             hostBuilder.Services.AddScoped<IMarketDataLoader, MarketDataLoader>();
+            hostBuilder.Services.AddScoped<IBacktestingService, BacktestingService>();
 
             hostBuilder.Services.AddScoped<IStrategy, MockStrategy>();
             hostBuilder.Services.AddScoped<IStrategy, TwoHundredEmaFollowing>();
