@@ -12,6 +12,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using TradeR.Infrastructure.Models.Dtos;
 using TradeR.Infrastructure.Repositories.Interfaces;
+using TradeR.Services.Models.Market;
 using TradeR.Services.Strategies.Interfaces;
 using TradeR.SharedKernel.Results;
 
@@ -21,6 +22,7 @@ namespace Backtester
     {
         private readonly IBacktester<EngineConfiguration> backtester;
         private readonly IMenu<IEnumerable<EngineConfiguration>> menu;
+        private readonly IOptions<BacktesterConfiguration> backtesterConfiguration;
         private readonly IEnumerable<IStrategy> strategies;
         private readonly IKrakenOhlcvtRepository krakenOhlcvtRepository;
         private readonly ILogger<ConsoleWorker> logger;
@@ -33,12 +35,14 @@ namespace Backtester
             IMenu<IEnumerable<EngineConfiguration>> menu,
             IHostApplicationLifetime hostApplicationLifetime,
             IOptions<BacktestsConfiguration> options,
+            IOptions<BacktesterConfiguration> backtesterConfiguration,
             IEnumerable<IStrategy> strategies,
             IKrakenOhlcvtRepository krakenOhlcvtRepository,
             ILogger<ConsoleWorker> logger)
         {
             this.backtester = backtester;
             this.menu = menu;
+            this.backtesterConfiguration = backtesterConfiguration;
             this.strategies = strategies;
             this.krakenOhlcvtRepository = krakenOhlcvtRepository;
             this.logger = logger;
@@ -139,6 +143,11 @@ namespace Backtester
 
                 try
                 {
+                    var marketContext = new MarketContext()
+                    {
+                        Fee = backtesterConfiguration.Value.Fee
+                    };
+
                     var engineConfiguration = new EngineConfiguration(
                         config.AssetPair,
                         config.StrategyName,
@@ -146,6 +155,7 @@ namespace Backtester
                         DateTime.SpecifyKind(config.To, DateTimeKind.Utc),
                         config.Interval,
                         config.RiskSize,
+                        marketContext,
                         config.InitialBalance);
                     engineConfigurations.Add(engineConfiguration);
                 }

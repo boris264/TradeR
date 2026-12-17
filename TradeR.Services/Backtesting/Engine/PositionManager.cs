@@ -1,6 +1,7 @@
-﻿using Backtester.Models;
-using System;
+﻿using System;
 using TradeR.Services.Models.Market;
+using TradeR.Services.Models.User;
+using TradeR.SharedKernel.Common;
 using TradeR.SharedKernel.Enums;
 using TradeR.SharedKernel.Results;
 
@@ -8,13 +9,22 @@ namespace Backtester.Engine
 {
     internal class PositionManager
     {
-        private readonly double fee;
+        private readonly PnLCalculator pnLCalculator;
         private readonly Account account;
+        private readonly double fee;
 
-        public PositionManager(double fee, Account account)
+        public double Balance => account.Balance;
+
+        public PositionManager(double fee, double accountBalance, double riskSize)
         {
             this.fee = fee;
-            this.account = account;
+
+            account = new Account()
+            {
+                Balance = accountBalance,
+                RiskSize = riskSize
+            };
+            pnLCalculator = new PnLCalculator(fee);
         }
 
         public Result<Position> OpenPosition(
@@ -61,7 +71,7 @@ namespace Backtester.Engine
             return position;
         }
 
-        public void ClosePosition(
+        public (double pnL, double fees) ClosePosition(
             Position position,
             double price,
             long timestamp,
@@ -76,6 +86,22 @@ namespace Backtester.Engine
                 Price = price
             };
             position.Close(closeOrder, timestamp, reason);
+
+            var pnl = pnLCalculator.Calculate(
+                position!.OpenOrder.Price,
+                position.OpenOrder.Amount,
+                position.CloseOrder!.Price,
+                position.CloseOrder.Amount,
+                position.Direction);
+            var fees = pnLCalculator.CalculateFees(
+                position!.OpenOrder.Price,
+                position.OpenOrder.Amount,
+                position.CloseOrder!.Price,
+                position.CloseOrder.Amount);
+
+            account.Balance += pnl;
+
+            return (pnl, fees);
         }
 
         private Result CanOpenPosition(

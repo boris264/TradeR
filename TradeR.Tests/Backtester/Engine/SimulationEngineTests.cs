@@ -1,4 +1,3 @@
-using Backtester.Configurations;
 using Backtester.Engine;
 using Microsoft.Extensions.DependencyInjection;
 using NUnit.Framework;
@@ -7,11 +6,11 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using TradeR.Infrastructure.Models.Excel;
 using TradeR.Services.Market.Interfaces;
 using TradeR.Services.Models.Candles;
 using TradeR.Services.Models.Market;
 using TradeR.Services.Models.Signals;
+using TradeR.Services.Models.Trades;
 using TradeR.SharedKernel.Enums;
 using TradeR.SharedKernel.Results;
 using TradeR.Tests.Backtester.Engine.Fakes;
@@ -19,7 +18,7 @@ using TradeR.Tests.Backtester.Engine.Fakes;
 namespace TradeR.Tests.Backtester.Engine
 {
     [TestFixture]
-    public class HistoricalDataEngineTests
+    public class SimulationEngineTests
     {
         private const double Tolerance = 1e-6;
         private const string AssetPair = "XBTUSD";
@@ -34,6 +33,10 @@ namespace TradeR.Tests.Backtester.Engine
         private const double InitialBalance = 10000.0;
         private const double RiskSize = 0.01;
         private const double Fee = 0.004;
+        private static readonly MarketContext marketContext = new MarketContext()
+        {
+            Fee = Fee,
+        };
 
         private static readonly DateTime From = new DateTime(2025, 1, 1, 0, 0, 0, DateTimeKind.Utc);
         private static readonly DateTime To = From.AddDays(1);
@@ -63,7 +66,7 @@ namespace TradeR.Tests.Backtester.Engine
             FakeStrategy strategy = new FakeStrategy(StrategyName);
             FakeMarketDataLoader loader = new FakeMarketDataLoader(error);
 
-            Result<IEnumerable<TradeRow>> result = await RunAsync(strategy, loader);
+            Result<IEnumerable<Trade>> result = await RunAsync(strategy, loader);
 
             Assert.That(result.IsFailure, Is.True);
             Assert.That(result.Error, Is.EqualTo(error));
@@ -75,7 +78,7 @@ namespace TradeR.Tests.Backtester.Engine
         {
             FakeStrategy strategy = new FakeStrategy(StrategyName);
 
-            List<TradeRow> rows = await RunTradesAsync(strategy, new List<OhlcvtCandle>());
+            List<Trade> rows = await RunTradesAsync(strategy, new List<OhlcvtCandle>());
 
             Assert.That(rows, Is.Empty);
         }
@@ -106,7 +109,7 @@ namespace TradeR.Tests.Backtester.Engine
                 Flat(-3, 100), Flat(-2, 100), Flat(-1, 100), Flat(0, 100), Flat(1, 100), Flat(2, 100)
             };
 
-            List<TradeRow> rows = await RunTradesAsync(strategy, candles);
+            List<Trade> rows = await RunTradesAsync(strategy, candles);
 
             Assert.That(rows, Is.Empty);
         }
@@ -123,7 +126,7 @@ namespace TradeR.Tests.Backtester.Engine
                 Bar(2, 106, 107, 108, 105)
             };
 
-            TradeRow row = SingleRow(await RunTradesAsync(strategy, candles));
+            Trade row = SingleRow(await RunTradesAsync(strategy, candles));
 
             Assert.That(row.OpenPrice, Is.EqualTo(105).Within(Tolerance));
             Assert.That(row.OpenTime, Is.EqualTo(ToUtc(T(1))));
@@ -145,7 +148,7 @@ namespace TradeR.Tests.Backtester.Engine
                 Bar(4, 107, 107.5, 108, 106.5)
             };
 
-            TradeRow row = SingleRow(await RunTradesAsync(strategy, candles));
+            Trade row = SingleRow(await RunTradesAsync(strategy, candles));
 
             Assert.That(row.ClosePrice, Is.EqualTo(108).Within(Tolerance));
             Assert.That(row.CloseTime, Is.EqualTo(ToUtc(T(3))));
@@ -163,7 +166,7 @@ namespace TradeR.Tests.Backtester.Engine
                 Flat(0, 100), Flat(1, 100), Flat(2, 100)
             };
 
-            List<TradeRow> rows = await RunTradesAsync(strategy, candles);
+            List<Trade> rows = await RunTradesAsync(strategy, candles);
 
             Assert.That(rows, Is.Empty);
         }
@@ -181,7 +184,7 @@ namespace TradeR.Tests.Backtester.Engine
                 Bar(2, 103, 104, 105, 102)
             };
 
-            TradeRow row = SingleRow(await RunTradesAsync(strategy, candles));
+            Trade row = SingleRow(await RunTradesAsync(strategy, candles));
 
             Assert.That(row.ClosePrice, Is.EqualTo(104).Within(Tolerance));
             Assert.That(row.ExitReason, Is.EqualTo(EndOfBacktestReason));
@@ -203,7 +206,7 @@ namespace TradeR.Tests.Backtester.Engine
                 Flat(3, 100)
             };
 
-            TradeRow row = SingleRow(await RunTradesAsync(strategy, candles));
+            Trade row = SingleRow(await RunTradesAsync(strategy, candles));
 
             Assert.That(row.ClosePrice, Is.EqualTo(stop).Within(Tolerance));
             Assert.That(row.ExitReason, Is.EqualTo(StopLossReason));
@@ -226,7 +229,7 @@ namespace TradeR.Tests.Backtester.Engine
                 Flat(3, 100)
             };
 
-            TradeRow row = SingleRow(await RunTradesAsync(strategy, candles));
+            Trade row = SingleRow(await RunTradesAsync(strategy, candles));
 
             Assert.That(row.ClosePrice, Is.EqualTo(takeProfit).Within(Tolerance));
             Assert.That(row.ExitReason, Is.EqualTo(TakeProfitReason));
@@ -248,7 +251,7 @@ namespace TradeR.Tests.Backtester.Engine
                 Bar(3, 100, 100.5, 101, 99)
             };
 
-            TradeRow row = SingleRow(await RunTradesAsync(strategy, candles));
+            Trade row = SingleRow(await RunTradesAsync(strategy, candles));
 
             Assert.That(row.ExitReason, Is.EqualTo(EndOfBacktestReason));
             Assert.That(row.ClosePrice, Is.EqualTo(100.5).Within(Tolerance));
@@ -269,7 +272,7 @@ namespace TradeR.Tests.Backtester.Engine
                 Flat(2, 100)
             };
 
-            TradeRow row = SingleRow(await RunTradesAsync(strategy, candles));
+            Trade row = SingleRow(await RunTradesAsync(strategy, candles));
 
             Assert.That(row.OpenPrice, Is.EqualTo(100).Within(Tolerance));
             Assert.That(row.ClosePrice, Is.EqualTo(stop).Within(Tolerance));
@@ -293,7 +296,7 @@ namespace TradeR.Tests.Backtester.Engine
                 Flat(3, 84)
             };
 
-            TradeRow row = SingleRow(await RunTradesAsync(strategy, candles));
+            Trade row = SingleRow(await RunTradesAsync(strategy, candles));
 
             Assert.That(row.ClosePrice, Is.EqualTo(stop).Within(Tolerance));
             Assert.That(row.ExitReason, Is.EqualTo(StopLossReason));
@@ -314,7 +317,7 @@ namespace TradeR.Tests.Backtester.Engine
                 Flat(3, 100)
             };
 
-            TradeRow row = SingleRow(await RunTradesAsync(strategy, candles));
+            Trade row = SingleRow(await RunTradesAsync(strategy, candles));
 
             Assert.That(row.ExitReason, Is.EqualTo(EndOfBacktestReason));
         }
@@ -331,7 +334,7 @@ namespace TradeR.Tests.Backtester.Engine
                 Bar(2, 101, 103, 104, 100)
             };
 
-            TradeRow row = SingleRow(await RunTradesAsync(strategy, candles));
+            Trade row = SingleRow(await RunTradesAsync(strategy, candles));
 
             Assert.That(row.ClosePrice, Is.EqualTo(103).Within(Tolerance));
             Assert.That(row.CloseTime, Is.EqualTo(ToUtc(T(2))));
@@ -339,7 +342,7 @@ namespace TradeR.Tests.Backtester.Engine
         }
 
         [Test]
-        public async Task StartAsync_TradeRow_IdentifiesRunAndEntry()
+        public async Task StartAsync_Trade_IdentifiesRunAndEntry()
         {
             FakeStrategy strategy = NewStrategy()
                 .SignalOn(T(0), Entry(PositionDirection.Short, stop: 110));
@@ -348,7 +351,7 @@ namespace TradeR.Tests.Backtester.Engine
                 Flat(0, 98), Flat(1, 100), Flat(2, 99)
             };
 
-            TradeRow row = SingleRow(await RunTradesAsync(strategy, candles));
+            Trade row = SingleRow(await RunTradesAsync(strategy, candles));
 
             Assert.That(row.AssetPair, Is.EqualTo(AssetPair));
             Assert.That(row.Interval, Is.EqualTo(Interval));
@@ -372,7 +375,7 @@ namespace TradeR.Tests.Backtester.Engine
                 Flat(4, 94)
             };
 
-            TradeRow row = SingleRow(await RunTradesAsync(strategy, candles));
+            Trade row = SingleRow(await RunTradesAsync(strategy, candles));
 
             Assert.That(row.OpenPrice, Is.EqualTo(100).Within(Tolerance));
             Assert.That(row.ClosePrice, Is.EqualTo(95).Within(Tolerance));
@@ -395,7 +398,7 @@ namespace TradeR.Tests.Backtester.Engine
                 Flat(4, 100 + 6 * s)
             };
 
-            TradeRow row = SingleRow(await RunTradesAsync(strategy, candles));
+            Trade row = SingleRow(await RunTradesAsync(strategy, candles));
 
             double grossPnL = (row.ClosePrice - row.OpenPrice) * row.CoinAmount * s;
             Assert.That(row.Fees, Is.GreaterThan(0));
@@ -415,7 +418,7 @@ namespace TradeR.Tests.Backtester.Engine
                 Flat(2, 101)
             };
 
-            TradeRow row = SingleRow(await RunTradesAsync(strategy, candles));
+            Trade row = SingleRow(await RunTradesAsync(strategy, candles));
 
             Assert.That(row.BoughtAmount, Is.EqualTo(row.CoinAmount * row.OpenPrice).Within(Tolerance));
         }
@@ -436,7 +439,7 @@ namespace TradeR.Tests.Backtester.Engine
                 Flat(2, fillPrice)
             };
 
-            TradeRow row = SingleRow(await RunTradesAsync(strategy, candles));
+            Trade row = SingleRow(await RunTradesAsync(strategy, candles));
 
             double expectedCoins = InitialBalance * RiskSize / Math.Abs(fillPrice - stop);
             Assert.That(row.CoinAmount, Is.EqualTo(expectedCoins).Within(Tolerance));
@@ -455,7 +458,7 @@ namespace TradeR.Tests.Backtester.Engine
                 Bar(2, 100.02, 100.03, 100.06, 99.98)
             };
 
-            TradeRow row = SingleRow(await RunTradesAsync(strategy, candles));
+            Trade row = SingleRow(await RunTradesAsync(strategy, candles));
 
             double expectedCoins = InitialBalance / (fillPrice * (1 + Fee));
             Assert.That(row.CoinAmount, Is.EqualTo(expectedCoins).Within(Tolerance));
@@ -474,7 +477,7 @@ namespace TradeR.Tests.Backtester.Engine
                 .SignalOn(T(3), Entry(PositionDirection.Long, stop: secondStop));
             List<OhlcvtCandle> candles = TwoTradeCandles(firstExitPrice, secondFillPrice);
 
-            List<TradeRow> rows = await RunTradesAsync(strategy, candles);
+            List<Trade> rows = await RunTradesAsync(strategy, candles);
 
             Assert.That(rows, Has.Count.EqualTo(2));
             Assert.That(rows[0].PnL < 0, Is.EqualTo(firstExitPrice < 100));
@@ -495,7 +498,7 @@ namespace TradeR.Tests.Backtester.Engine
             candles[4] = Bar(4, secondFillPrice, 200.05, 200.08, 199.95);
             candles[5] = Bar(5, 200.02, 200.03, 200.06, 199.98);
 
-            List<TradeRow> rows = await RunTradesAsync(strategy, candles);
+            List<Trade> rows = await RunTradesAsync(strategy, candles);
 
             Assert.That(rows, Has.Count.EqualTo(2));
             Assert.That(rows[0].PnL, Is.Negative);
@@ -518,7 +521,7 @@ namespace TradeR.Tests.Backtester.Engine
                 Flat(2, 100 - 2 * s)
             };
 
-            List<TradeRow> rows = await RunTradesAsync(strategy, candles);
+            List<Trade> rows = await RunTradesAsync(strategy, candles);
 
             Assert.That(rows, Is.Empty);
         }
@@ -532,7 +535,7 @@ namespace TradeR.Tests.Backtester.Engine
                 .SignalOn(T(3), Entry(PositionDirection.Long, stop: 190));
             List<OhlcvtCandle> candles = TwoTradeCandles(95.0, 200);
 
-            List<TradeRow> rows = await RunTradesAsync(strategy, candles);
+            List<Trade> rows = await RunTradesAsync(strategy, candles);
 
             Assert.That(rows, Has.Count.EqualTo(2));
             Assert.That(rows.Select(x => x.AccountSize), Is.All.EqualTo(InitialBalance));
@@ -553,7 +556,7 @@ namespace TradeR.Tests.Backtester.Engine
                 Flat(4, 106)
             };
 
-            TradeRow row = SingleRow(await RunTradesAsync(strategy, candles));
+            Trade row = SingleRow(await RunTradesAsync(strategy, candles));
 
             Assert.That(row.EntryReason, Is.EqualTo("First entry"));
             Assert.That(row.OpenPrice, Is.EqualTo(100).Within(Tolerance));
@@ -571,7 +574,7 @@ namespace TradeR.Tests.Backtester.Engine
                 Flat(0, 100), Flat(1, 101), Flat(2, 102), Flat(3, 103)
             };
 
-            List<TradeRow> rows = await RunTradesAsync(strategy, candles);
+            List<Trade> rows = await RunTradesAsync(strategy, candles);
 
             Assert.That(rows, Is.Empty);
         }
@@ -645,29 +648,28 @@ namespace TradeR.Tests.Backtester.Engine
             return Bar(index, price, price + 0.5, price + 1, price - 1);
         }
 
-        private static TradeRow SingleRow(List<TradeRow> rows)
+        private static Trade SingleRow(List<Trade> rows)
         {
             Assert.That(rows, Has.Count.EqualTo(1));
 
             return rows[0];
         }
 
-        private static async Task<List<TradeRow>> RunTradesAsync(FakeStrategy strategy, List<OhlcvtCandle> candles)
+        private static async Task<List<Trade>> RunTradesAsync(FakeStrategy strategy, List<OhlcvtCandle> candles)
         {
-            Result<IEnumerable<TradeRow>> result = await RunAsync(strategy, new FakeMarketDataLoader(candles));
+            Result<IEnumerable<Trade>> result = await RunAsync(strategy, new FakeMarketDataLoader(candles));
 
             Assert.That(result.IsSuccess, Is.True, () => result.Error.ToString());
 
             return result.Value.ToList();
         }
 
-        private static async Task<Result<IEnumerable<TradeRow>>> RunAsync(
+        private static async Task<Result<IEnumerable<Trade>>> RunAsync(
             FakeStrategy strategy,
             FakeMarketDataLoader loader)
         {
             ServiceCollection services = new ServiceCollection();
             services.AddLogging();
-            services.Configure<BacktesterConfiguration>(x => x.Fee = Fee);
             services.AddSingleton<IMarketDataLoader>(loader);
 
             using ServiceProvider provider = services.BuildServiceProvider();
@@ -680,8 +682,9 @@ namespace TradeR.Tests.Backtester.Engine
                 To,
                 Interval,
                 RiskSize,
+                marketContext,
                 InitialBalance);
-            HistoricalDataEngine engine = new HistoricalDataEngine(configuration, strategy, scope);
+            SimulationEngine engine = new SimulationEngine(configuration, strategy, scope);
 
             return await engine.StartAsync(CancellationToken.None);
         }

@@ -14,4 +14,8 @@
     <Folder Include="Controllers\" />
   </ItemGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\TradeR.Services\TradeR.Services.csproj" />
+  </ItemGroup>
+
 </Project>

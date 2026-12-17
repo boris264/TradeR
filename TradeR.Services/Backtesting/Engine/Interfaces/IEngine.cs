@@ -1,13 +1,13 @@
 ﻿using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
-using TradeR.Infrastructure.Models.Excel;
+using TradeR.Services.Models.Trades;
 using TradeR.SharedKernel.Results;
 
 namespace Backtester.Engine.Interfaces
 {
     internal interface IEngine
     {
-        Task<Result<IEnumerable<TradeRow>>> StartAsync(CancellationToken cancellationToken);
+        Task<Result<IEnumerable<Trade>>> StartAsync(CancellationToken cancellationToken);
     }
 }

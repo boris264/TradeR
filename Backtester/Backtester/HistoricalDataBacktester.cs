@@ -1,5 +1,6 @@
 ﻿using Backtester.Backtester.Interfaces;
 using Backtester.Engine;
+using Backtester.Mappings;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using System;
@@ -9,7 +10,7 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using TradeR.Infrastructure.Interfaces;
-using TradeR.Infrastructure.Models.Excel;
+using TradeR.Services.Models.Trades;
 using TradeR.Services.Strategies.Interfaces;
 
 namespace Backtester.Backtester
@@ -37,7 +38,7 @@ namespace Backtester.Backtester
         {
             try
             {
-                var producedTrades = new ConcurrentBag<TradeRow>();
+                var producedTrades = new ConcurrentBag<Trade>();
                 await Parallel.ForEachAsync(engineConfigurations, cancellationToken, async (e, c) =>
                 {
                     try
@@ -54,7 +55,7 @@ namespace Backtester.Backtester
                             return;
                         }
 
-                        var engine = new HistoricalDataEngine(
+                        var engine = new SimulationEngine(
                             e,
                             selectedStrategy,
                             scope);
@@ -85,7 +86,9 @@ namespace Backtester.Backtester
                     return;
                 }
 
-                var saveResult = await tradeWriter.SaveTrades($"Backtest-{DateTime.Now:HH_mm_dd-MM-yyyy}.xlsx", producedTrades);
+                var saveResult = await tradeWriter.SaveTrades(
+                    $"Backtest-{DateTime.Now:HH_mm_dd-MM-yyyy}.xlsx",
+                    producedTrades.Select(t => t.ToTradeRow()));
 
                 if (saveResult.IsFailure)
                 {

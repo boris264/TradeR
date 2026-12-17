@@ -1,5 +1,7 @@
-﻿using Backtester.Engine;
+﻿using Backtester.Configurations;
+using Backtester.Engine;
 using Backtester.Menu.Interfaces;
+using Microsoft.Extensions.Options;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -31,16 +33,23 @@ namespace Backtester.Menu
 ==========================================
 """;
 
-
+        // This will be the default context for now, in the future a user would be able
+        // to choose the market for backtesting
+        private readonly MarketContext krakenMarketContext;
         private readonly IKrakenOhlcvtRepository krakenOhlcvtRepository;
         private readonly IEnumerable<IStrategy> strategies;
 
         public BacktestingMenu(
+            IOptions<BacktesterConfiguration> options,
             IKrakenOhlcvtRepository krakenOhlcvtRepository,
             IEnumerable<IStrategy> strategies)
         {
             this.krakenOhlcvtRepository = krakenOhlcvtRepository;
             this.strategies = strategies;
+            this.krakenMarketContext = new MarketContext()
+            {
+                Fee = options.Value.Fee
+            };
         }
 
         public async Task<IEnumerable<EngineConfiguration>> Prompt(CancellationToken cancellationToken)
@@ -167,6 +176,7 @@ namespace Backtester.Menu
                     to,
                     interval,
                     riskPercent / 100,
+                    krakenMarketContext,
                     initialBalance);
 
                 if (configurations.Contains(newConfiguration))
