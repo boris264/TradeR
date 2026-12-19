@@ -1,11 +1,12 @@
 ﻿using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
+using TradeR.Services.Models.Backtesting;
 
 namespace Backtester.Backtester.Interfaces
 {
-    internal interface IBacktester<T>
+    internal interface IBacktester
     {
-        Task RunAsync(IEnumerable<T> engineConfigurations, CancellationToken cancellationToken);
+        Task RunAsync(IEnumerable<StartBacktestRequest> requests, CancellationToken cancellationToken);
     }
 }

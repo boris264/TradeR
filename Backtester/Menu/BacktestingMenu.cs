@@ -8,6 +8,7 @@ using System.Globalization;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using TradeR.Infrastructure.Configurations.Kraken;
 using TradeR.Infrastructure.Repositories.Interfaces;
 using TradeR.Services.Models.Market;
 using TradeR.Services.Strategies.Interfaces;
@@ -35,7 +36,7 @@ namespace Backtester.Menu
 
         // This will be the default context for now, in the future a user would be able
         // to choose the market for backtesting
-        private readonly MarketContext krakenMarketContext;
+        private readonly IMarketContext krakenMarketContext;
         private readonly IKrakenOhlcvtRepository krakenOhlcvtRepository;
         private readonly IEnumerable<IStrategy> strategies;
 
@@ -46,10 +47,7 @@ namespace Backtester.Menu
         {
             this.krakenOhlcvtRepository = krakenOhlcvtRepository;
             this.strategies = strategies;
-            this.krakenMarketContext = new MarketContext()
-            {
-                Fee = options.Value.Fee
-            };
+            this.krakenMarketContext = new KrakenMarketContext();
         }
 
         public async Task<IEnumerable<EngineConfiguration>> Prompt(CancellationToken cancellationToken)

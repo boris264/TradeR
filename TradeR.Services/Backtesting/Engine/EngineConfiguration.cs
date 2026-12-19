@@ -13,7 +13,7 @@ namespace Backtester.Engine
             DateTime to,
             MarketInterval interval,
             double riskSize,
-            MarketContext marketContext,
+            IMarketContext marketContext,
             double initialBalance = 5000.0)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(assetPair, nameof(assetPair));
@@ -48,7 +48,7 @@ namespace Backtester.Engine
 
         public double RiskSize { get; init; }
 
-        public MarketContext MarketContext { get; init; }
+        public IMarketContext MarketContext { get; init; }
 
         public bool Equals(EngineConfiguration? other)
         {

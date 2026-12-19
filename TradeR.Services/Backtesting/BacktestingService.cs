@@ -7,19 +7,22 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using TradeR.Services.Backtesting.Interfaces;
+using TradeR.Services.Models.Backtesting;
+using TradeR.Services.Models.Market;
 using TradeR.Services.Models.Trades;
 using TradeR.Services.Strategies.Interfaces;
 using TradeR.SharedKernel.Results;
 
 namespace TradeR.Services.Backtesting
 {
-    public class BacktestingService : IBacktestingService
+    public class BacktestingService<T> : IBacktestingService<T>
+        where T : IMarketContext, new()
     {
-        private readonly ILogger<BacktestingService> logger;
+        private readonly ILogger<BacktestingService<T>> logger;
         private readonly IServiceScopeFactory serviceScopeFactory;
 
         public BacktestingService(
-            ILogger<BacktestingService> logger,
+            ILogger<BacktestingService<T>> logger,
             IServiceScopeFactory serviceScopeFactory)
         {
             this.logger = logger;
@@ -27,7 +30,7 @@ namespace TradeR.Services.Backtesting
         }
 
         public async Task<Result<IEnumerable<Trade>>> RunAsync(
-            EngineConfiguration engineConfiguration,
+            StartBacktestRequest request,
             CancellationToken cancellationToken)
         {
             try
@@ -36,19 +39,30 @@ namespace TradeR.Services.Backtesting
 
                 var selectedStrategy = scope.ServiceProvider
                     .GetServices<IStrategy>()
-                    .FirstOrDefault(s => s.Name == engineConfiguration.StrategyName);
+                    .FirstOrDefault(s => s.Name == request.StrategyName);
 
                 if (selectedStrategy == null)
                 {
                     logger.LogWarning(
                         "No strategy named {StrategyName} was found, skipping backtest {Backtest}",
-                        engineConfiguration.StrategyName,
-                        engineConfiguration);
+                        request.StrategyName,
+                        request);
 
                     return Result.Failure<IEnumerable<Trade>>(new Error(
                         "BacktestingService.Strategy",
                         "Invalid strategy was selected"));
                 }
+
+                var marketContext = new T();
+                var engineConfiguration = new EngineConfiguration(
+                    request.AssetPair,
+                    request.StrategyName,
+                    request.From,
+                    request.To,
+                    request.Interval,
+                    request.RiskSize,
+                    marketContext,
+                    request.InitialBalance);
 
                 var engine = new SimulationEngine(
                     engineConfiguration,

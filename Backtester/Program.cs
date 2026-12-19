@@ -11,6 +11,7 @@ using Microsoft.Extensions.Options;
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
+using TradeR.Infrastructure.Configurations.Kraken;
 using TradeR.Infrastructure.DependencyInjection;
 using TradeR.Services.Backtesting;
 using TradeR.Services.Backtesting.Interfaces;
@@ -49,9 +50,9 @@ namespace Backtester
             hostBuilder.Services.AddInfrastructureServices(hostBuilder.Configuration);
             hostBuilder.Services.AddSingleton<IMenu<IEnumerable<EngineConfiguration>>, BacktestingMenu>();
             hostBuilder.Services.AddSingleton<ConsoleWorker>();
-            hostBuilder.Services.AddScoped<IBacktester<EngineConfiguration>, HistoricalDataBacktester>();
+            hostBuilder.Services.AddScoped<IBacktester, HistoricalDataBacktester>();
             hostBuilder.Services.AddScoped<IMarketDataLoader, MarketDataLoader>();
-            hostBuilder.Services.AddScoped<IBacktestingService, BacktestingService>();
+            hostBuilder.Services.AddScoped<IBacktestingService<KrakenMarketContext>, BacktestingService<KrakenMarketContext>>();
 
             hostBuilder.Services.AddScoped<IStrategy, MockStrategy>();
             hostBuilder.Services.AddScoped<IStrategy, TwoHundredEmaFollowing>();

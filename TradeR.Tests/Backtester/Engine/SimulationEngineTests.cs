@@ -14,6 +14,7 @@ using TradeR.Services.Models.Trades;
 using TradeR.SharedKernel.Enums;
 using TradeR.SharedKernel.Results;
 using TradeR.Tests.Backtester.Engine.Fakes;
+using TradeR.Tests.Common;
 
 namespace TradeR.Tests.Backtester.Engine
 {
@@ -33,10 +34,7 @@ namespace TradeR.Tests.Backtester.Engine
         private const double InitialBalance = 10000.0;
         private const double RiskSize = 0.01;
         private const double Fee = 0.004;
-        private static readonly MarketContext marketContext = new MarketContext()
-        {
-            Fee = Fee,
-        };
+        private static readonly IMarketContext marketContext = new TestMarketContext();
 
         private static readonly DateTime From = new DateTime(2025, 1, 1, 0, 0, 0, DateTimeKind.Utc);
         private static readonly DateTime To = From.AddDays(1);

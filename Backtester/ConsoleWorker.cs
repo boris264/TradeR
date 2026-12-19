@@ -1,6 +1,5 @@
 ﻿using Backtester.Backtester.Interfaces;
 using Backtester.Configurations;
-using Backtester.Engine;
 using Backtester.Menu.Interfaces;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -12,7 +11,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using TradeR.Infrastructure.Models.Dtos;
 using TradeR.Infrastructure.Repositories.Interfaces;
-using TradeR.Services.Models.Market;
+using TradeR.Services.Models.Backtesting;
 using TradeR.Services.Strategies.Interfaces;
 using TradeR.SharedKernel.Results;
 
@@ -20,9 +19,8 @@ namespace Backtester
 {
     internal class ConsoleWorker
     {
-        private readonly IBacktester<EngineConfiguration> backtester;
-        private readonly IMenu<IEnumerable<EngineConfiguration>> menu;
-        private readonly IOptions<BacktesterConfiguration> backtesterConfiguration;
+        private readonly IBacktester backtester;
+        private readonly IMenu<IEnumerable<StartBacktestRequest>> menu;
         private readonly IEnumerable<IStrategy> strategies;
         private readonly IKrakenOhlcvtRepository krakenOhlcvtRepository;
         private readonly ILogger<ConsoleWorker> logger;
@@ -31,18 +29,16 @@ namespace Backtester
         private readonly BacktestsConfiguration backtestsConfiguration;
 
         public ConsoleWorker(
-            IBacktester<EngineConfiguration> backtester,
-            IMenu<IEnumerable<EngineConfiguration>> menu,
+            IBacktester backtester,
+            IMenu<IEnumerable<StartBacktestRequest>> menu,
             IHostApplicationLifetime hostApplicationLifetime,
             IOptions<BacktestsConfiguration> options,
-            IOptions<BacktesterConfiguration> backtesterConfiguration,
             IEnumerable<IStrategy> strategies,
             IKrakenOhlcvtRepository krakenOhlcvtRepository,
             ILogger<ConsoleWorker> logger)
         {
             this.backtester = backtester;
             this.menu = menu;
-            this.backtesterConfiguration = backtesterConfiguration;
             this.strategies = strategies;
             this.krakenOhlcvtRepository = krakenOhlcvtRepository;
             this.logger = logger;
@@ -53,7 +49,7 @@ namespace Backtester
 
         public async Task StartAsync()
         {
-            IEnumerable<EngineConfiguration> engineConfigurations;
+            IEnumerable<StartBacktestRequest> requests;
 
             if (backtestsConfiguration.Configurations.Count > 0)
             {
@@ -72,22 +68,22 @@ namespace Backtester
                     return;
                 }
 
-                engineConfigurations = result.Value;
+                requests = result.Value;
             }
             else
             {
                 logger.LogInformation(
                     "No backtests found in the configuration file, starting the menu");
 
-                engineConfigurations = await menu.Prompt(applicationShuttingDownToken);
+                requests = await menu.Prompt(applicationShuttingDownToken);
             }
 
-            await backtester.RunAsync(engineConfigurations, applicationShuttingDownToken);
+            await backtester.RunAsync(requests, applicationShuttingDownToken);
         }
 
-        private async Task<Result<IEnumerable<EngineConfiguration>>> ValidateAndParsePreconfiguredBacktests()
+        private async Task<Result<IEnumerable<StartBacktestRequest>>> ValidateAndParsePreconfiguredBacktests()
         {
-            var engineConfigurations = new List<EngineConfiguration>(backtestsConfiguration.Configurations.Count);
+            var requests = new List<StartBacktestRequest>(backtestsConfiguration.Configurations.Count);
 
             var strategyNames = strategies
                 .Select(x => x.Name)
@@ -111,7 +107,7 @@ namespace Backtester
             {
                 if (!strategyNames.Contains(config.StrategyName))
                 {
-                    return Result.Failure<IEnumerable<EngineConfiguration>>(
+                    return Result.Failure<IEnumerable<StartBacktestRequest>>(
                         new Error(
                             "ConsoleWorker.ConfigurationsConfiguration",
                             $"Invalid strategy was selected in the preconfigured backtest: {config.StrategyName}"));
@@ -119,7 +115,7 @@ namespace Backtester
 
                 if (nonExistingAssetPairs.Contains(config.AssetPair))
                 {
-                    return Result.Failure<IEnumerable<EngineConfiguration>>(
+                    return Result.Failure<IEnumerable<StartBacktestRequest>>(
                         new Error(
                             "ConsoleWorker.ConfigurationsConfiguration",
                             $"Non existing asset pair was selected: {config.AssetPair}"));
@@ -135,7 +131,7 @@ namespace Backtester
 
                 if (config.From < oldestTimeUtc || config.To > newestTimeUtc)
                 {
-                    return Result.Failure<IEnumerable<EngineConfiguration>>(
+                    return Result.Failure<IEnumerable<StartBacktestRequest>>(
                         new Error(
                             "ConsoleWorker.ConfigurationsConfiguration",
                             $"Selected From or To values were invalid, oldest available time: {oldestTimeUtc}, From: {config.From}, newest available time: {newestTimeUtc}, To: {config.To}"));
@@ -143,32 +139,28 @@ namespace Backtester
 
                 try
                 {
-                    var marketContext = new MarketContext()
+                    var engineConfiguration = new StartBacktestRequest()
                     {
-                        Fee = backtesterConfiguration.Value.Fee
+                        AssetPair = config.AssetPair,
+                        StrategyName = config.StrategyName,
+                        From = DateTime.SpecifyKind(config.From, DateTimeKind.Utc),
+                        To = DateTime.SpecifyKind(config.To, DateTimeKind.Utc),
+                        Interval = config.Interval,
+                        RiskSize = config.RiskSize,
+                        InitialBalance = config.InitialBalance,
                     };
-
-                    var engineConfiguration = new EngineConfiguration(
-                        config.AssetPair,
-                        config.StrategyName,
-                        DateTime.SpecifyKind(config.From, DateTimeKind.Utc),
-                        DateTime.SpecifyKind(config.To, DateTimeKind.Utc),
-                        config.Interval,
-                        config.RiskSize,
-                        marketContext,
-                        config.InitialBalance);
-                    engineConfigurations.Add(engineConfiguration);
+                    requests.Add(engineConfiguration);
                 }
                 catch (Exception e)
                 {
-                    return Result.Failure<IEnumerable<EngineConfiguration>>(
+                    return Result.Failure<IEnumerable<StartBacktestRequest>>(
                         new Error(
                             "ConsoleWorker.ConfigurationsConfiguration",
                             $"Exception occurred while creating EngineConfiguration, message: {e.Message}"));
                 }
             }
 
-            return Result.Success<IEnumerable<EngineConfiguration>>(engineConfigurations);
+            return Result.Success<IEnumerable<StartBacktestRequest>>(requests);
         }
     }
 }
