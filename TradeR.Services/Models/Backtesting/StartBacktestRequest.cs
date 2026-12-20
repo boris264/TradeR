@@ -3,7 +3,7 @@ using TradeR.Services.Models.Market;
 
 namespace TradeR.Services.Models.Backtesting
 {
-    public class StartBacktestRequest
+    public record StartBacktestRequest
     {
         public required string AssetPair { get; set; }
 

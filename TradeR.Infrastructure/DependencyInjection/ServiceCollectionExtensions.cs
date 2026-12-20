@@ -66,6 +66,8 @@ namespace TradeR.Infrastructure.DependencyInjection
             services.AddScoped<ICandleReader, KrakenCandleReader>();
             services.AddScoped<ITradeWriter, ExcelTradeWriter>();
             services.AddScoped<IBacktestsRepository, BacktestsRepository>();
+            services.AddScoped<IAssetPairsRepository, KrakenAssetPairsRepository>();
+            services.AddScoped<IStrategiesRepository, StrategiesRepository>();
         }
     }
 }

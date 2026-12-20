@@ -1,21 +1,18 @@
-﻿using Backtester.Configurations;
-using Backtester.Engine;
-using Backtester.Menu.Interfaces;
-using Microsoft.Extensions.Options;
+﻿using Backtester.Menu.Interfaces;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using TradeR.Infrastructure.Configurations.Kraken;
 using TradeR.Infrastructure.Repositories.Interfaces;
+using TradeR.Services.Interfaces;
+using TradeR.Services.Models.Backtesting;
 using TradeR.Services.Models.Market;
-using TradeR.Services.Strategies.Interfaces;
 
 namespace Backtester.Menu
 {
-    internal class BacktestingMenu : IMenu<IEnumerable<EngineConfiguration>>
+    internal class BacktestingMenu : IMenu<IReadOnlyList<StartBacktestRequest>>
     {
         private const string menuHeader = """
   |                 _____                   _        ____
@@ -34,23 +31,21 @@ namespace Backtester.Menu
 ==========================================
 """;
 
-        // This will be the default context for now, in the future a user would be able
-        // to choose the market for backtesting
-        private readonly IMarketContext krakenMarketContext;
         private readonly IKrakenOhlcvtRepository krakenOhlcvtRepository;
-        private readonly IEnumerable<IStrategy> strategies;
+        private readonly IAssetPairsRepository assetPairsRepository;
+        private readonly IStrategiesRepository strategiesRepository;
 
         public BacktestingMenu(
-            IOptions<BacktesterConfiguration> options,
             IKrakenOhlcvtRepository krakenOhlcvtRepository,
-            IEnumerable<IStrategy> strategies)
+            IAssetPairsRepository assetPairsRepository,
+            IStrategiesRepository strategiesRepository)
         {
             this.krakenOhlcvtRepository = krakenOhlcvtRepository;
-            this.strategies = strategies;
-            this.krakenMarketContext = new KrakenMarketContext();
+            this.assetPairsRepository = assetPairsRepository;
+            this.strategiesRepository = strategiesRepository;
         }
 
-        public async Task<IEnumerable<EngineConfiguration>> Prompt(CancellationToken cancellationToken)
+        public async Task<IReadOnlyList<StartBacktestRequest>> Prompt(CancellationToken cancellationToken)
         {
             Console.Write(menuHeader);
             Console.WriteLine(string.Format(mainMenuOptionsTemplate, BuildOptions("Exit", "Run Backtest")));
@@ -70,17 +65,15 @@ namespace Backtester.Menu
             }
         }
 
-        private async Task<IEnumerable<EngineConfiguration>> ParseBacktestConfigurations(CancellationToken cancellationToken)
+        private async Task<IReadOnlyList<StartBacktestRequest>> ParseBacktestConfigurations(CancellationToken cancellationToken)
         {
-            var configurations = new List<EngineConfiguration>();
+            var configurations = new List<StartBacktestRequest>();
 
             var availableAssetPairs = await krakenOhlcvtRepository.GetAvailableAssetPairs(cancellationToken);
             var assetPairNames = availableAssetPairs
                 .Select(x => x.Name)
                 .ToList();
-            var strategyNames = strategies
-                .Select(x => x.Name)
-                .ToList();
+            var strategyNames = await strategiesRepository.GetNamesAsync(cancellationToken);
             var intervals = Enum.GetValues<MarketInterval>();
             string? message = null;
 
@@ -145,19 +138,18 @@ namespace Backtester.Menu
 
                 var interval = intervals[intervalIndex - 1];
 
-                var availableTimespan = await krakenOhlcvtRepository.GetAvailableTimespanForAssetPair(
-                    assetPair,
-                    interval,
+                var timeRanges = await assetPairsRepository.GetTimeRangesAsync(
+                    [new AssetPairInterval(assetPair, interval)],
                     cancellationToken);
-                if (availableTimespan == null)
+                if (timeRanges.Count == 0)
                 {
                     message = $"No candles for {assetPair} at {interval}.";
                     continue;
                 }
 
-                var firstAvailableDate = DateTime.SpecifyKind(availableTimespan.Value.from, DateTimeKind.Utc);
-                var lastAvailableDate = DateTime.SpecifyKind(availableTimespan.Value.to, DateTimeKind.Utc);
-                var endOfAvailableData = lastAvailableDate.AddDays(1);
+                var firstAvailableDate = timeRanges[0].AvailableFrom;
+                var endOfAvailableData = timeRanges[0].AvailableTo;
+                var lastAvailableDate = endOfAvailableData.AddDays(-1);
 
                 Console.WriteLine($"Available data: {firstAvailableDate:yyyy-MM-dd} to {lastAvailableDate:yyyy-MM-dd}");
 
@@ -167,15 +159,16 @@ namespace Backtester.Menu
                 var initialBalance = ReadDouble("Initial account balance", 5000.0, x => x > 0);
                 var riskPercent = ReadDouble("Risk per trade (%)", null, x => x > 0 && x <= 100);
 
-                var newConfiguration = new EngineConfiguration(
-                    assetPair,
-                    strategyName,
-                    from,
-                    to,
-                    interval,
-                    riskPercent / 100,
-                    krakenMarketContext,
-                    initialBalance);
+                var newConfiguration = new StartBacktestRequest()
+                {
+                    AssetPair = assetPair,
+                    StrategyName = strategyName,
+                    From = from,
+                    To = to,
+                    Interval = interval,
+                    RiskSize = riskPercent / 100,
+                    InitialBalance = initialBalance,
+                };
 
                 if (configurations.Contains(newConfiguration))
                 {

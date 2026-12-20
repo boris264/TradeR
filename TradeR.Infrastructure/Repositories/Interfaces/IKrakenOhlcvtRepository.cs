@@ -1,10 +1,8 @@
-﻿using System;
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using TradeR.Infrastructure.Models.Db;
 using TradeR.Infrastructure.Models.Dtos;
-using TradeR.Services.Models.Market;
 
 namespace TradeR.Infrastructure.Repositories.Interfaces
 {
@@ -44,22 +42,6 @@ namespace TradeR.Infrastructure.Repositories.Interfaces
         /// <param name="cancellationToken">Cancels the call.</param>
         /// <returns>All stored asset pairs. Empty when there are none.</returns>
         Task<IEnumerable<KrakenAssetPair>> GetAvailableAssetPairs(
-            CancellationToken cancellationToken);
-
-        /// <summary>
-        /// Gets the dates of the oldest and newest stored candle of one asset pair and interval.
-        /// </summary>
-        /// <param name="assetPair">The asset pair name, e.g. "XBTUSD".</param>
-        /// <param name="interval">The candle interval.</param>
-        /// <param name="cancellationToken">Cancels the call.</param>
-        /// <returns>
-        /// The UTC dates of the oldest and newest candle, with the time cut off (midnight). Their
-        /// <see cref="DateTime.Kind"/> is <see cref="DateTimeKind.Unspecified"/>. <c>null</c> when the pair has no
-        /// candles at that interval.
-        /// </returns>
-        Task<(DateTime from, DateTime to)?> GetAvailableTimespanForAssetPair(
-            string assetPair,
-            MarketInterval interval,
             CancellationToken cancellationToken);
 
         /// <summary>

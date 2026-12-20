@@ -40,8 +40,8 @@ The Backtester's design is in [docs/backtester.md](docs/backtester.md). It cover
 | `TradeR.SharedKernel` | Building blocks with no external dependencies: the `Result` pattern, technical indicators and the P&L calculator |
 | `TradeR.Infrastructure` | Everything that talks to the outside world: the Kraken REST client, the candle repository, the Excel writer with its template, and the database schema script |
 | `Importer` | Console app that imports Kraken's historical CSV data into PostgreSQL |
-| `Backtester` | Console app that runs trading strategies against the imported data: the menu and the simulation engine |
-| `TradeR.Services` | Application core: the candle, signal, order and position models, the strategies and the market data loader |
+| `Backtester` | Console app that runs trading strategies against the imported data: the menu and the Excel results |
+| `TradeR.Services` | Application core: the candle, signal, order and position models, the strategies, the market data loader, and the backtesting service with its validation and simulation engine |
 | `TradeR.Tests` | NUnit tests |
 
 ## Tech stack
@@ -140,7 +140,7 @@ REFRESH MATERIALIZED VIEW kraken.asset_pairs_time_range;
      - `Interval` is in minutes: 1, 5, 15, 30, 60, 240 or 1440.
      - `From` and `To` are read as UTC. `From` is included and `To` isn't.
      - `RiskSize` is the share of the balance risked per trade, between 0 and 1.
-     - `StrategyName` must match a strategy's `Name`, and the pair must be imported. `From` and `To` must be inside the stored candles, according to `kraken.asset_pairs_time_range`.
+     - `StrategyName` must match a strategy's `Name`, and the pair must be imported. `From` and `To` must be inside the days that have stored candles at that interval, according to `kraken.asset_pairs_time_range`.
      - If any entry fails these checks, the error is logged and no backtest runs.
      - When the list has entries, the menu is skipped.
    - **From the menu:** leave the `Configurations` list empty. Add backtests in the menu, then choose `0. Finish` at the asset pair step to run them. Asset pairs can be picked by number or by name.
@@ -153,7 +153,7 @@ The trades are saved in the same folder as `Backtest-<HH_mm_dd-MM-yyyy>.xlsx`. I
    - Its `state` field says whether a long or a short is open, because the engine updates it whenever a position opens or closes.
    - `TwoHundredEmaFollowingStrategy` is a real example and `MockStrategy` a minimal one.
 2. Set `CandlesToPreload` to the warm-up your indicators need. These candles before `From` only feed the strategy. For an EMA, about 5 × the period gives values close to TradingView's; the 200 EMA strategy preloads 1,200.
-3. Register it in `Backtester/Program.cs` with `AddScoped<IStrategy, YourStrategy>()`.
+3. Register it in `AddBacktesting` (`TradeR.Services/DependencyInjection/ServiceCollectionExtensions.cs`) with `AddScoped<IStrategy, YourStrategy>()`.
 
 Give it a unique `Name`, because the Backtester finds strategies by name.
 
@@ -163,7 +163,6 @@ Give it a unique `Name`, because the Backtester finds strategies by name.
 |---|---|---|
 | `ConnectionStrings:KrakenMarketData` | Importer, Backtester | PostgreSQL connection string. Set it with user secrets (each app has its own) or the `ConnectionStrings__KrakenMarketData` environment variable. |
 | `Import:MaxParallelFiles` | Importer | Number of files imported at once (default 4). The `--parallel` argument overrides it. |
-| `Backtester:Fee` | Backtester | Fee charged on the value of every order, as a fraction. Defaults to 0.008 (0.8%), Kraken Pro's spot taker fee at the lowest volume tier. Change it in `Backtester/appsettings.json`, with user secrets or with the `Backtester__Fee` environment variable to match your tier. |
 | `Backtests:Configurations` | Backtester | The backtests to run without the menu. Set them in `Backtester/backtests.json` (see [Run a backtest](#run-a-backtest)). |
 | `Kraken:BaseUrl` | Kraken REST client | Optional. Defaults to `https://api.kraken.com/`. |
 

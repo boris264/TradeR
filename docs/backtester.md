@@ -49,13 +49,14 @@ The editable source, which also has the System Context and Containers pages, is 
   - the own models: candle, signal (with its reason), trade and position;
   - the strategy interface and the strategies;
   - the interfaces the core consumes, such as the historical candle source;
-  - the Market Data Loader.
+  - the Market Data Loader;
+  - the backtesting service: it validates a batch of backtests, then runs them with the simulation engine. One invalid backtest rejects the whole batch, and the engine is internal, so no project can skip the validation.
 - **Infrastructure** holds the implementations of those interfaces:
   - the database candle reader, which converts rows into the Services candle model;
   - the Excel writer;
   - all database code (the Importer's data access moves here too);
   - the Kraken REST client, which stays a Kraken-specific detail.
-- **Backtester** holds the menu, the simulation engine and the composition root (DI registration). The simulation engine lives here because simulated fills only make sense in a backtest.
+- **Backtester** holds the menu, the reading of `backtests.json` and the composition root (DI registration). It also saves the results, because the backtesting service only returns them.
 - **Dependency rule:** Infrastructure → Services → SharedKernel. Services never references Infrastructure. An interface lives with the code that consumes it.
 
 ## Strategies
@@ -131,7 +132,7 @@ Hold time is calculated in the template from the open and close times.
   - Short: the stop loss fills when the candle's high reaches the stop; the take profit when the candle's low reaches the target.
 - **Entries past the stop are skipped:** if the next candle's open is already at or past the entry's stop loss (below it for a long, above it for a short), the entry isn't taken.
 - **Position size:** the risk amount (current balance × risk per trade) divided by the distance between the fill price and the stop loss. It's capped so the position's value plus the opening fee never exceeds the current balance. The current balance is the initial balance plus the P&L of the run's closed trades.
-- **Fees:** the fee is passed to the generic P&L calculator (SharedKernel) when it's created. It comes from the `Backtester:Fee` setting, which defaults to 0.008 (0.8%), Kraken Pro's spot taker fee at the lowest volume tier (checked November 2026).
+- **Fees:** the fee is passed to the generic P&L calculator (SharedKernel) when it's created. It comes from the market context, which is 0.00035 (0.035%) for Kraken.
 - **Slippage:** ignored.
 
 ## Data

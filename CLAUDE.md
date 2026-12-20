@@ -31,9 +31,10 @@ cd Backtester/bin/Release/net10.0 && dotnet Backtester.dll
 
 Run it from its output folder: `TradeWriter` opens `Templates/BacktestTemplate.xlsx` and saves the workbook relative to the current folder, so `dotnet run` from the repository root can't save results.
 
-The database schema is two hand-written scripts in `TradeR.Infrastructure/Scripts/`, run manually against PostgreSQL. There is no migration tool.
+The database schema is three hand-written scripts in `TradeR.Infrastructure/Scripts/`, run manually against PostgreSQL. There is no migration tool.
 - `001_initial_kraken_market_data_db_structure.sql` creates the schema and tables.
 - `002_add_asset_pairs_time_range_materialized_view.sql` creates the `kraken.asset_pairs_time_range` materialized view. Run it after importing, and run `REFRESH MATERIALIZED VIEW kraken.asset_pairs_time_range;` after every later import. Nothing refreshes it automatically.
+- `003_add_backtesting_related_tables.sql` creates the tables for saved backtests and their trades.
 
 ## Architecture
 
@@ -58,22 +59,28 @@ Projects and dependencies (arrows point to what is referenced):
     - `StrategyState`: `Idle`, `LongPositionOpened`, `ShortPositionOpened`;
     - `MockStrategy`, a minimal one for tests, and `TwoHundredEmaFollowingStrategy`, a 200 EMA pullback strategy that preloads 1,200 candles;
   - `IMarketDataLoader`/`MarketDataLoader`, which validates the request and puts the preload candles in front of the stream;
-  - `ICandleReader`, the candle source that Infrastructure implements.
+  - `ICandleReader`, the candle source that Infrastructure implements;
+  - `Backtesting/`: `IBacktestingService<T>`, the only public way to run backtests, and the internal simulation engine behind it. `T` is the market context, which holds the fee;
+  - `Validators/BacktestRequestsValidator` (internal), which the service runs before every batch;
+  - `IAssetPairsRepository` and `IStrategiesRepository`, the lookups the validator needs. Infrastructure implements them;
+  - `Errors/`: `ServiceError`, an `Error` with an `ErrorType` (`Failure`, `Validation`, `NotFound`, `Cancelled`), and the `BacktestErrors` factories;
+  - `services.AddBacktesting()`, which registers the service, the validator, the market data loader and the strategies.
 - **TradeR.Infrastructure** → Services, SharedKernel. **Everything that talks to the outside world goes here** (HTTP APIs, database, Excel). Today it holds:
   - the Kraken REST client (`IKrakenRESTApiClient`, `GET /0/public/OHLC` only), which no app uses yet;
   - its DI registration, `services.AddKrakenRESTApi(configuration)`, which sets up a named `HttpClient` (`KrakenRESTApiClient.HttpClientName`) with `AddStandardResilienceHandler()` and an optional `Kraken:BaseUrl` setting;
-  - `services.AddInfrastructureServices(configuration)`, which registers the data source, the repository, the candle reader and the trade writer. It throws if the `KrakenMarketData` connection string is missing;
+  - `services.AddInfrastructureServices(configuration)`, which registers the data source, the repositories, the candle reader and the trade writer. It throws if the `KrakenMarketData` connection string is missing;
   - `KrakenOhlcvtRepository` (Dapper) and `KrakenCandleReader`, which maps its rows to `OhlcvtCandle`;
   - `Models/Dtos/`: `KrakenAssetPairInterval` (the repository's input when it looks up time ranges) and `KrakenAssetPairTimeRange` (its output);
   - `TradeWriter` (ClosedXML) and `Templates/BacktestTemplate.xlsx`;
   - the SQL scripts.
 - **Importer** (console) → Infrastructure, Services. Loads Kraken's historical CSV dumps.
-- **Backtester** (console) → Infrastructure, Services. The menu, the simulation engine and the DI registration. See the Backtester section below.
+- **Backtester** (console) → Infrastructure, Services. The menu, reading `backtests.json`, and saving the workbook. See the Backtester section below.
+- **TradeR.Api** (web API) → Infrastructure, Services. Its `POST /api/kraken-backtests` endpoint is still a stub that returns 200 without running anything.
 - **Layering rule:**
   - Services is the application core. It owns the models and the interfaces it consumes, e.g. `ICandleReader`.
   - Infrastructure implements those interfaces, so the references run Infrastructure → Services → SharedKernel. Services never references Infrastructure.
   - An interface lives with the code that consumes it. Exchange-specific clients such as `IKrakenRESTApiClient` stay in Infrastructure.
-- **TradeR.Tests** (NUnit): one test project for the whole solution, with folders mirroring the area under test (e.g. `SharedKernel/Indicators/`, `Backtester/Engine/`). Test doubles are hand-written fakes; there is no mocking library. The Backtester's types are internal and exposed to it with `InternalsVisibleTo`.
+- **TradeR.Tests** (NUnit): one test project for the whole solution, with folders mirroring the area under test (e.g. `SharedKernel/Indicators/`, `Backtester/Engine/`). Test doubles are hand-written fakes; there is no mocking library. The internal types in Services and the Backtester are exposed to it with `InternalsVisibleTo`.
 - The `Screener/` folder is untracked and only contains leftover `bin`/`obj`. That project was removed.
 
 ### Conventions that span the codebase
@@ -108,7 +115,7 @@ Projects and dependencies (arrows point to what is referenced):
 - `order_types` and `trade_types`: seeded lookups (1 = market/limit, 1 = buy/2 = sell).
 - `ohlcvt`: identity `id` PK plus `UNIQUE (asset_pair, interval_minutes, timestamp)`.
 - `time_and_sales`: `PK (asset_pair, trade_id)`.
-- `asset_pairs_time_range`: a materialized view (script 002) with one row per `(asset_pair, interval_minutes)` and its `oldest_time` and `newest_time`. `ConsoleWorker` uses it to check `backtests.json`. It's only as current as its last `REFRESH`.
+- `asset_pairs_time_range`: a materialized view (script 002) with one row per `(asset_pair, interval_minutes)` and its `oldest_time` and `newest_time`. `BacktestRequestsValidator` checks every backtest against it, and the menu reads its dates. It's only as current as its last `REFRESH`.
 - Timestamps are Unix seconds: `BIGINT` for candles, `DOUBLE PRECISION` for trades (they have fractional seconds).
 - The full OHLCVT import is about 100 GB. **Trades are deliberately not imported** (an estimated ~300 GB), so the Backtester is designed around OHLCVT candles only.
 
@@ -125,19 +132,19 @@ The design is in `docs/backtester.md`, which covers more than what's built. Not 
 
 - **Flow:**
   1. `Program` resolves `ConsoleWorker` and calls `StartAsync`.
-  2. When `Backtests:Configurations` (from `backtests.json`) has entries, `ConsoleWorker` checks each one:
-     - the strategy name exists;
-     - the pair is in `kraken.asset_pairs`;
-     - `From`/`To` are within the range in `kraken.asset_pairs_time_range`.
-
-     It then builds `EngineConfiguration`s from them, with `From`/`To` marked as UTC. **One invalid entry logs an error and stops them all.** When the list is empty, it prompts `BacktestingMenu` instead.
-  3. It passes the configurations to `IBacktester<EngineConfiguration>.RunAsync(configurations, token)`.
-  4. `HistoricalDataBacktester` runs each one in parallel, in its own DI scope, with its own `HistoricalDataEngine` and strategy instance, then saves all trades to one workbook.
+  2. When `Backtests:Configurations` (from `backtests.json`) has entries, `ConsoleWorker` turns them into `StartBacktestRequest`s, with `From`/`To` marked as UTC. When the list is empty, it prompts `BacktestingMenu` instead.
+  3. `HistoricalDataBacktester` passes all the requests to `IBacktestingService<KrakenMarketContext>.RunAsync(requests, token)`.
+  4. The service validates the whole batch, then runs each request in parallel, in its own DI scope, with its own `SimulationEngine` and strategy instance. It returns one `BacktestResult` per request, in request order.
+  5. `HistoricalDataBacktester` logs the runs that failed and saves all trades to one workbook. The service itself never saves anything.
+- **Validation** lives in Services (`BacktestRequestsValidator`), so no project can run a backtest without it. **One invalid request rejects the whole batch.** It checks:
+  - the values: names filled in, a known interval, UTC dates, `From` before `To`, risk above 0 and at most 1, a positive balance;
+  - the strategy name exists, and the pair is in `kraken.asset_pairs`;
+  - `From`/`To` are within the range in `kraken.asset_pairs_time_range` for that pair and interval, in whole UTC days: from the oldest candle's day to the end of the newest candle's day.
 - **`backtests.json`** is copied to the output folder on every build (`Always`), so edit the one in `Backtester/`.
-- **A run that throws is logged and the others continue.** Only real cancellation ends everything.
-- **Strategies** are matched by `Name`, so it must be unique. To add one, derive from `Strategy` and register it in `Backtester/Program.cs` with `AddScoped<IStrategy, ...>()`. Keep it scoped: strategies are stateful and must not be shared between runs.
+- **A run that fails or throws fails only its own `BacktestResult`, and the others continue.** Only real cancellation ends everything, with an `ErrorType.Cancelled` error.
+- **Strategies** are matched by `Name`, so it must be unique. To add one, derive from `Strategy` and register it in `AddBacktesting` (`TradeR.Services/DependencyInjection/ServiceCollectionExtensions.cs`) with `AddScoped<IStrategy, ...>()`. Keep it scoped: strategies are stateful and must not be shared between runs.
 - **Preload:** `MarketDataLoader` streams the candles from `From − interval × CandlesToPreload` up to `From` ahead of the period. It's a time window, not a candle count, so intervals Kraken skipped (no trades) mean fewer candles.
-- **Engine rules** (mostly covered by `HistoricalDataEngineTests`):
+- **Engine rules** (mostly covered by `SimulationEngineTests`):
   - Candles before `From` only feed the strategy. No trades are taken on them.
   - After opening a position, the engine calls `strategy.ChangeState` with `LongPositionOpened` or `ShortPositionOpened`. After a signal exit, stop loss or take profit, it calls it with `Idle`.
   - Entry and exit signals fill at the next candle's open. An entry while a position is open, or an exit while flat, is ignored.
@@ -149,7 +156,7 @@ The design is in `docs/backtester.md`, which covers more than what's built. Not 
   - `TradeRow.AccountSize` is the initial balance on every row.
 - **`TradeRow` property order is the Excel column order**, because `TradeWriter` inserts the rows by reflection. Changing it means changing the template's `Trades` sheet and the table in `docs/backtester.md` too.
 - **Edit the template in Excel**, not with openpyxl, which drops the Summary chart. ClosedXML keeps it when saving.
-- **Fee:** `Backtester:Fee` is a fraction charged on every order's value, 0.008 by default. It's checked at startup through `IStartupValidator`, because the host is built but never started, so `ValidateOnStart` alone does nothing.
+- **Fee:** a fraction charged on every order's value. It comes from the market context (`KrakenMarketContext.Fee`, 0.00035), not from a setting.
 - **Settings order:** `appsettings.json` (copied to the output folder), then environment variables, then user secrets, then `backtests.json` (optional), which is added last and wins.
 - **Dates are UTC.** `EngineConfiguration`, `MarketDataLoadRequest` and the candle reader reject any other `DateTimeKind`. The period is `From` inclusive, `To` exclusive.
 
