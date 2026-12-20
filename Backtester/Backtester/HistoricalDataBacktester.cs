@@ -19,16 +19,16 @@ namespace Backtester.Backtester
     {
         private readonly ITradeWriter tradeWriter;
         private readonly ILogger<HistoricalDataBacktester> logger;
-        private readonly IBacktestingService<KrakenMarketContext> backtestingService;
+        private readonly IBacktestRunner<KrakenMarketContext> backtestRunner;
 
         public HistoricalDataBacktester(
             ITradeWriter tradeWriter,
             ILogger<HistoricalDataBacktester> logger,
-            IBacktestingService<KrakenMarketContext> backtestingService)
+            IBacktestRunner<KrakenMarketContext> backtestRunner)
         {
             this.tradeWriter = tradeWriter;
             this.logger = logger;
-            this.backtestingService = backtestingService;
+            this.backtestRunner = backtestRunner;
         }
 
         public async Task RunAsync(
@@ -37,7 +37,7 @@ namespace Backtester.Backtester
         {
             try
             {
-                var backtestsResult = await backtestingService.RunAsync(requests, cancellationToken);
+                var backtestsResult = await backtestRunner.RunAsync(requests, cancellationToken);
 
                 if (backtestsResult.IsFailure)
                 {

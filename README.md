@@ -41,7 +41,7 @@ The Backtester's design is in [docs/backtester.md](docs/backtester.md). It cover
 | `TradeR.Infrastructure` | Everything that talks to the outside world: the Kraken REST client, the candle repository, the Excel writer with its template, and the database schema script |
 | `Importer` | Console app that imports Kraken's historical CSV data into PostgreSQL |
 | `Backtester` | Console app that runs trading strategies against the imported data: the menu and the Excel results |
-| `TradeR.Services` | Application core: the candle, signal, order and position models, the strategies, the market data loader, and the backtesting service with its validation and simulation engine |
+| `TradeR.Services` | Application core: the candle, signal, order and position models, the strategies, the market data loader, the backtest runner with its validation and simulation engine, and the service that reads saved backtests |
 | `TradeR.Tests` | NUnit tests |
 
 ## Tech stack

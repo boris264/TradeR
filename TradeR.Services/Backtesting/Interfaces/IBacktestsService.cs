@@ -1,0 +1,15 @@
+using System;
+using System.Threading;
+using System.Threading.Tasks;
+using TradeR.Services.Models.Backtesting;
+using TradeR.SharedKernel.Results;
+
+namespace TradeR.Services.Backtesting.Interfaces
+{
+    public interface IBacktestsService
+    {
+        Task<Result<BacktestInformation>> GetInformationAsync(
+            Guid id,
+            CancellationToken cancellationToken = default);
+    }
+}

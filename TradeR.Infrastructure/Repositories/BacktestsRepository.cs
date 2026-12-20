@@ -5,8 +5,8 @@ using System;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using TradeR.Infrastructure.Models.Db;
-using TradeR.Infrastructure.Repositories.Interfaces;
+using TradeR.Services.Interfaces;
+using TradeR.Services.Models.Backtesting;
 using TradeR.SharedKernel.Results;
 
 namespace TradeR.Infrastructure.Repositories
@@ -15,7 +15,7 @@ namespace TradeR.Infrastructure.Repositories
     {
         private const string InsertBacktestSql = """
         INSERT INTO public.backtests (instrument, strategy_name, interval_minutes, "from", "to", initial_balance, risk_size)
-        VALUES (@Instrument, @StrategyName, @IntervalMinutes, @From, @To, @InitialBalance, @RiskSize)
+        VALUES (@Instrument, @StrategyName, @IntervalMinutes, @From AT TIME ZONE 'UTC', @To AT TIME ZONE 'UTC', @InitialBalance, @RiskSize)
         RETURNING id
         """;
 
@@ -45,11 +45,23 @@ namespace TradeR.Infrastructure.Repositories
             @ClosePrice,
             @TotalFees,
             @ProfitAndLoss,
-            @OpenTime,
-            @CloseTime,
+            @OpenTime AT TIME ZONE 'UTC',
+            @CloseTime AT TIME ZONE 'UTC',
             @EntryReason,
             @ExitReason
         )
+        """;
+
+        private const string GetBacktestInformationSql = """
+        SELECT b.id AS Id,
+               b.instrument AS AssetPair,
+               b.strategy_name AS StrategyName,
+               b.interval_minutes AS Interval,
+               b."from" AS "From",
+               b."to" AS "To",
+               CAST((SELECT COUNT(*) FROM public.backtests_trades t WHERE t.backtest_id = b.id) AS INT) AS TradesCount
+        FROM public.backtests b
+        WHERE b.id = @Id
         """;
 
         private readonly ILogger<BacktestsRepository> logger;
@@ -100,14 +112,14 @@ namespace TradeR.Infrastructure.Repositories
                         backtest.Trades.Select(t => new
                         {
                             BacktestId = insertedBacktestId,
-                            Direction = t.Direction.ToString().ToLower(),
-                            t.Amount,
+                            Direction = t.Position.ToString().ToLower(),
+                            Amount = t.CoinAmount,
                             t.BoughtAmount,
                             t.Currency,
                             t.OpenPrice,
                             t.ClosePrice,
-                            t.TotalFees,
-                            t.ProfitAndLoss,
+                            TotalFees = t.Fees,
+                            ProfitAndLoss = t.PnL,
                             t.OpenTime,
                             t.CloseTime,
                             t.EntryReason,
@@ -141,6 +153,28 @@ namespace TradeR.Infrastructure.Repositories
                     "BacktestsRepository.Create",
                     "An error occurred while saving backtest and its trades"));
             }
+        }
+
+        public async Task<BacktestInformation?> GetInformationAsync(
+            Guid id,
+            CancellationToken cancellationToken = default)
+        {
+            await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
+            var information = await connection.QuerySingleOrDefaultAsync<BacktestInformation>(new CommandDefinition(
+                GetBacktestInformationSql,
+                new { Id = id },
+                cancellationToken: cancellationToken));
+
+            if (information == null)
+            {
+                return null;
+            }
+
+            return information with
+            {
+                From = DateTime.SpecifyKind(information.From, DateTimeKind.Utc),
+                To = DateTime.SpecifyKind(information.To, DateTimeKind.Utc)
+            };
         }
     }
 }

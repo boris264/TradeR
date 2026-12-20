@@ -60,11 +60,14 @@ Projects and dependencies (arrows point to what is referenced):
     - `MockStrategy`, a minimal one for tests, and `TwoHundredEmaFollowingStrategy`, a 200 EMA pullback strategy that preloads 1,200 candles;
   - `IMarketDataLoader`/`MarketDataLoader`, which validates the request and puts the preload candles in front of the stream;
   - `ICandleReader`, the candle source that Infrastructure implements;
-  - `Backtesting/`: `IBacktestingService<T>`, the only public way to run backtests, and the internal simulation engine behind it. `T` is the market context, which holds the fee;
-  - `Validators/BacktestRequestsValidator` (internal), which the service runs before every batch;
+  - `Backtesting/`:
+    - `IBacktestRunner<T>`, the only public way to run backtests, and the internal simulation engine behind it. `T` is the market context, which holds the fee;
+    - `IBacktestsService`, which reads saved backtests (`BacktestInformation`);
+  - `IBacktestsRepository`, which saves and reads backtests (`Backtest`). Infrastructure implements it;
+  - `Validators/BacktestRequestsValidator` (internal), which the runner calls before every batch;
   - `IAssetPairsRepository` and `IStrategiesRepository`, the lookups the validator needs. Infrastructure implements them;
   - `Errors/`: `ServiceError`, an `Error` with an `ErrorType` (`Failure`, `Validation`, `NotFound`, `Cancelled`), and the `BacktestErrors` factories;
-  - `services.AddBacktesting()`, which registers the service, the validator, the market data loader and the strategies.
+  - `services.AddBacktesting()`, which registers the runner, the backtests service, the validator, the market data loader and the strategies.
 - **TradeR.Infrastructure** → Services, SharedKernel. **Everything that talks to the outside world goes here** (HTTP APIs, database, Excel). Today it holds:
   - the Kraken REST client (`IKrakenRESTApiClient`, `GET /0/public/OHLC` only), which no app uses yet;
   - its DI registration, `services.AddKrakenRESTApi(configuration)`, which sets up a named `HttpClient` (`KrakenRESTApiClient.HttpClientName`) with `AddStandardResilienceHandler()` and an optional `Kraken:BaseUrl` setting;
@@ -75,7 +78,9 @@ Projects and dependencies (arrows point to what is referenced):
   - the SQL scripts.
 - **Importer** (console) → Infrastructure, Services. Loads Kraken's historical CSV dumps.
 - **Backtester** (console) → Infrastructure, Services. The menu, reading `backtests.json`, and saving the workbook. See the Backtester section below.
-- **TradeR.Api** (web API) → Infrastructure, Services. Its `POST /api/kraken-backtests` endpoint is still a stub that returns 200 without running anything.
+- **TradeR.Api** (web API) → Infrastructure, Services.
+  - `POST /api/kraken-backtests` runs one backtest, saves it with its trades and returns its id.
+  - `GET /api/backtests/{id}` returns a saved backtest's pair, strategy, interval, period and number of trades, or 404.
 - **Layering rule:**
   - Services is the application core. It owns the models and the interfaces it consumes, e.g. `ICandleReader`.
   - Infrastructure implements those interfaces, so the references run Infrastructure → Services → SharedKernel. Services never references Infrastructure.
@@ -133,9 +138,9 @@ The design is in `docs/backtester.md`, which covers more than what's built. Not 
 - **Flow:**
   1. `Program` resolves `ConsoleWorker` and calls `StartAsync`.
   2. When `Backtests:Configurations` (from `backtests.json`) has entries, `ConsoleWorker` turns them into `StartBacktestRequest`s, with `From`/`To` marked as UTC. When the list is empty, it prompts `BacktestingMenu` instead.
-  3. `HistoricalDataBacktester` passes all the requests to `IBacktestingService<KrakenMarketContext>.RunAsync(requests, token)`.
-  4. The service validates the whole batch, then runs each request in parallel, in its own DI scope, with its own `SimulationEngine` and strategy instance. It returns one `BacktestResult` per request, in request order.
-  5. `HistoricalDataBacktester` logs the runs that failed and saves all trades to one workbook. The service itself never saves anything.
+  3. `HistoricalDataBacktester` passes all the requests to `IBacktestRunner<KrakenMarketContext>.RunAsync(requests, token)`.
+  4. The runner validates the whole batch, then runs each request in parallel, in its own DI scope, with its own `SimulationEngine` and strategy instance. It returns one `BacktestResult` per request, in request order.
+  5. `HistoricalDataBacktester` logs the runs that failed and saves all trades to one workbook. The runner itself never saves anything.
 - **Validation** lives in Services (`BacktestRequestsValidator`), so no project can run a backtest without it. **One invalid request rejects the whole batch.** It checks:
   - the values: names filled in, a known interval, UTC dates, `From` before `To`, risk above 0 and at most 1, a positive balance;
   - the strategy name exists, and the pair is in `kraken.asset_pairs`;
@@ -158,7 +163,7 @@ The design is in `docs/backtester.md`, which covers more than what's built. Not 
 - **Edit the template in Excel**, not with openpyxl, which drops the Summary chart. ClosedXML keeps it when saving.
 - **Fee:** a fraction charged on every order's value. It comes from the market context (`KrakenMarketContext.Fee`, 0.00035), not from a setting.
 - **Settings order:** `appsettings.json` (copied to the output folder), then environment variables, then user secrets, then `backtests.json` (optional), which is added last and wins.
-- **Dates are UTC.** `EngineConfiguration`, `MarketDataLoadRequest` and the candle reader reject any other `DateTimeKind`. The period is `From` inclusive, `To` exclusive.
+- **Dates are UTC.** `EngineConfiguration`, `MarketDataLoadRequest` and the candle reader reject any other `DateTimeKind`. The period is `From` inclusive, `To` exclusive. The date columns in `public.backtests` and `public.backtests_trades` are `TIMESTAMP` without a time zone and hold UTC, so inserts use `AT TIME ZONE 'UTC'` and reads mark the dates as UTC.
 
 ### Kraken REST API quirks
 These were confirmed against the live API:

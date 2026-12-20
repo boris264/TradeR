@@ -1,13 +1,15 @@
 ﻿using System;
 using System.Threading;
 using System.Threading.Tasks;
-using TradeR.Infrastructure.Models.Db;
+using TradeR.Services.Models.Backtesting;
 using TradeR.SharedKernel.Results;
 
-namespace TradeR.Infrastructure.Repositories.Interfaces
+namespace TradeR.Services.Interfaces
 {
     public interface IBacktestsRepository
     {
         Task<Result<Guid>> CreateAsync(Backtest backtest, CancellationToken cancellationToken = default);
+
+        Task<BacktestInformation?> GetInformationAsync(Guid id, CancellationToken cancellationToken = default);
     }
 }

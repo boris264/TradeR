@@ -1,6 +1,4 @@
-﻿using TradeR.Infrastructure.Mappings;
-using TradeR.Infrastructure.Models.Db;
-using TradeR.Services.Models.Backtesting;
+﻿using TradeR.Services.Models.Backtesting;
 
 namespace TradeR.Api.Mappings
 {
@@ -16,9 +14,7 @@ namespace TradeR.Api.Mappings
                 To = source.Request.To,
                 InitialBalance = source.Request.InitialBalance,
                 RiskSize = source.Request.RiskSize,
-                Trades = source.Trades.Value
-                    .Select(x => x.ToTrade())
-                    .ToList(),
+                Trades = source.Trades.Value.ToList(),
             };
     }
 }

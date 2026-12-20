@@ -1,3 +1,4 @@
+using System;
 using TradeR.Services.Models.Backtesting;
 using TradeR.Services.Models.Market;
 
@@ -13,6 +14,14 @@ namespace TradeR.Services.Errors
         public static ServiceError InvalidRequest(StartBacktestRequest request, string reason)
         {
             return new ServiceError("Backtests.InvalidRequest", $"{Describe(request)}: {reason}", ErrorType.Validation);
+        }
+
+        public static ServiceError BacktestNotFound(Guid id)
+        {
+            return new ServiceError(
+                "Backtests.BacktestNotFound",
+                $"Backtest {id} doesn't exist.",
+                ErrorType.NotFound);
         }
 
         public static ServiceError StrategyNotFound(StartBacktestRequest request)

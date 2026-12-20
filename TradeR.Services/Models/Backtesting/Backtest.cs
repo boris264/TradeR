@@ -1,8 +1,9 @@
 ﻿using System;
 using System.Collections.Generic;
 using TradeR.Services.Models.Market;
+using TradeR.Services.Models.Trades;
 
-namespace TradeR.Infrastructure.Models.Db
+namespace TradeR.Services.Models.Backtesting
 {
     public class Backtest
     {

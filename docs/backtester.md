@@ -50,13 +50,13 @@ The editable source, which also has the System Context and Containers pages, is 
   - the strategy interface and the strategies;
   - the interfaces the core consumes, such as the historical candle source;
   - the Market Data Loader;
-  - the backtesting service: it validates a batch of backtests, then runs them with the simulation engine. One invalid backtest rejects the whole batch, and the engine is internal, so no project can skip the validation.
+  - the backtest runner: it validates a batch of backtests, then runs them with the simulation engine. One invalid backtest rejects the whole batch, and the engine is internal, so no project can skip the validation.
 - **Infrastructure** holds the implementations of those interfaces:
   - the database candle reader, which converts rows into the Services candle model;
   - the Excel writer;
   - all database code (the Importer's data access moves here too);
   - the Kraken REST client, which stays a Kraken-specific detail.
-- **Backtester** holds the menu, the reading of `backtests.json` and the composition root (DI registration). It also saves the results, because the backtesting service only returns them.
+- **Backtester** holds the menu, the reading of `backtests.json` and the composition root (DI registration). It also saves the results, because the backtest runner only returns them.
 - **Dependency rule:** Infrastructure → Services → SharedKernel. Services never references Infrastructure. An interface lives with the code that consumes it.
 
 ## Strategies

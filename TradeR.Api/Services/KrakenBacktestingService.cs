@@ -1,8 +1,8 @@
 ﻿using TradeR.Api.Mappings;
 using TradeR.Api.Services.Interfaces;
 using TradeR.Infrastructure.Configurations.Kraken;
-using TradeR.Infrastructure.Repositories.Interfaces;
 using TradeR.Services.Backtesting.Interfaces;
+using TradeR.Services.Interfaces;
 using TradeR.Services.Models.Backtesting;
 using TradeR.SharedKernel.Results;
 
@@ -11,15 +11,15 @@ namespace TradeR.Api.Services
     public class KrakenBacktestingService : IKrakenBacktestingService
     {
         private readonly ILogger<KrakenBacktestingService> logger;
-        private readonly IBacktestingService<KrakenMarketContext> backtestingService;
+        private readonly IBacktestRunner<KrakenMarketContext> backtestRunner;
         private readonly IBacktestsRepository backtestsRepository;
 
         public KrakenBacktestingService(
-            IBacktestingService<KrakenMarketContext> backtestingService,
+            IBacktestRunner<KrakenMarketContext> backtestRunner,
             IBacktestsRepository backtestsRepository,
             ILogger<KrakenBacktestingService> logger)
         {
-            this.backtestingService = backtestingService;
+            this.backtestRunner = backtestRunner;
             this.backtestsRepository = backtestsRepository;
             this.logger = logger;
         }
@@ -31,18 +31,27 @@ namespace TradeR.Api.Services
             request.From = DateTime.SpecifyKind(request.From, DateTimeKind.Utc);
             request.To = DateTime.SpecifyKind(request.To, DateTimeKind.Utc);
 
-            var backtestResult = await backtestingService.RunAsync(
+            var runResult = await backtestRunner.RunAsync(
                 [request],
                 cancellationToken);
 
-            if (backtestResult.IsFailure)
+            if (runResult.IsFailure)
             {
-                logger.LogError("Failed to run Kraken Backtest, error: {Error}", backtestResult.Error);
+                logger.LogError("Failed to run Kraken Backtest, error: {Error}", runResult.Error);
 
-                return Result.Failure<Guid>(backtestResult.Error);
+                return Result.Failure<Guid>(runResult.Error);
             }
 
-            var backtest = backtestResult.Value[0].ToBacktest();
+            var backtestResult = runResult.Value[0];
+
+            if (backtestResult.Trades.IsFailure)
+            {
+                logger.LogError("Failed to run Kraken Backtest, error: {Error}", backtestResult.Trades.Error);
+
+                return Result.Failure<Guid>(backtestResult.Trades.Error);
+            }
+
+            var backtest = backtestResult.ToBacktest();
             var backtestsSaveResult = await backtestsRepository.CreateAsync(backtest, cancellationToken);
 
             if (backtestsSaveResult.IsFailure)

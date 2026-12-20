@@ -13,7 +13,8 @@ namespace TradeR.Services.DependencyInjection
     {
         public static IServiceCollection AddBacktesting(this IServiceCollection services)
         {
-            services.AddScoped(typeof(IBacktestingService<>), typeof(BacktestingService<>));
+            services.AddScoped(typeof(IBacktestRunner<>), typeof(BacktestRunner<>));
+            services.AddScoped<IBacktestsService, BacktestsService>();
             services.AddScoped<BacktestRequestsValidator>();
             services.AddScoped<IMarketDataLoader, MarketDataLoader>();
 

@@ -17,15 +17,15 @@ using TradeR.SharedKernel.Results;
 
 namespace TradeR.Services.Backtesting
 {
-    internal class BacktestingService<T> : IBacktestingService<T>
+    internal class BacktestRunner<T> : IBacktestRunner<T>
         where T : IMarketContext, new()
     {
-        private readonly ILogger<BacktestingService<T>> logger;
+        private readonly ILogger<BacktestRunner<T>> logger;
         private readonly IServiceScopeFactory serviceScopeFactory;
         private readonly BacktestRequestsValidator validator;
 
-        public BacktestingService(
-            ILogger<BacktestingService<T>> logger,
+        public BacktestRunner(
+            ILogger<BacktestRunner<T>> logger,
             IServiceScopeFactory serviceScopeFactory,
             BacktestRequestsValidator validator)
         {

@@ -7,7 +7,7 @@ using TradeR.SharedKernel.Results;
 
 namespace TradeR.Services.Backtesting.Interfaces
 {
-    public interface IBacktestingService<T> where T : IMarketContext, new()
+    public interface IBacktestRunner<T> where T : IMarketContext, new()
     {
         Task<Result<IReadOnlyList<BacktestResult>>> RunAsync(
             IReadOnlyList<StartBacktestRequest> requests,
