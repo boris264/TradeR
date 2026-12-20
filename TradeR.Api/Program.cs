@@ -1,3 +1,5 @@
+using TradeR.Api.Services;
+using TradeR.Api.Services.Interfaces;
 using TradeR.Infrastructure.DependencyInjection;
 using TradeR.Services.DependencyInjection;
 
@@ -10,15 +12,14 @@ namespace TradeR.Api
             var builder = WebApplication.CreateBuilder(args);
 
             builder.Services.AddControllers();
-            // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
             builder.Services.AddOpenApi();
 
             builder.Services.AddInfrastructureServices(builder.Configuration);
             builder.Services.AddBacktesting();
+            builder.Services.AddScoped<IKrakenBacktestingService, KrakenBacktestingService>();
 
             var app = builder.Build();
 
-            // Configure the HTTP request pipeline.
             if (app.Environment.IsDevelopment())
             {
                 app.MapOpenApi();

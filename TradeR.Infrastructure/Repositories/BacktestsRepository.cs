@@ -63,7 +63,7 @@ namespace TradeR.Infrastructure.Repositories
             this.dataSource = npgsqlDataSource;
         }
 
-        public async Task<Result> CreateAsync(
+        public async Task<Result<Guid>> CreateAsync(
             Backtest backtest,
             CancellationToken cancellationToken = default)
         {
@@ -88,7 +88,7 @@ namespace TradeR.Infrastructure.Repositories
 
                 if (insertedBacktestId == Guid.Empty)
                 {
-                    return Result.Failure(new Error(
+                    return Result.Failure<Guid>(new Error(
                         "BacktestsRepository.Create",
                         "Failed to create backtest"));
                 }
@@ -123,21 +123,21 @@ namespace TradeR.Infrastructure.Repositories
                             insertedTrades);
 
                         await transaction.RollbackAsync(cancellationToken);
-                        return Result.Failure(new Error(
+                        return Result.Failure<Guid>(new Error(
                             "BacktestsRepository.Create",
                             "Some of the backtest's trades couldn't be inserted"));
                     }
                 }
 
                 await transaction.CommitAsync(cancellationToken);
-                return Result.Success();
+                return Result.Success(insertedBacktestId);
             }
             catch (Exception e)
             {
                 logger.LogError(e, "An error occurred while saving backtest and its trades");
                 transaction.Rollback();
 
-                return Result.Failure(new Error(
+                return Result.Failure<Guid>(new Error(
                     "BacktestsRepository.Create",
                     "An error occurred while saving backtest and its trades"));
             }

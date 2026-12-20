@@ -1,7 +1,6 @@
 ﻿using Microsoft.AspNetCore.Mvc;
-using TradeR.Infrastructure.Configurations.Kraken;
-using TradeR.Infrastructure.Repositories.Interfaces;
-using TradeR.Services.Backtesting.Interfaces;
+using TradeR.Api.Services.Interfaces;
+using TradeR.Services.Models.Backtesting;
 
 namespace TradeR.Api.Controllers
 {
@@ -9,21 +8,26 @@ namespace TradeR.Api.Controllers
     [ApiController]
     public class KrakenBacktestsController : ControllerBase
     {
-        private readonly IBacktestingService<KrakenMarketContext> backtestingService;
-        private readonly IBacktestsRepository backtestsRepository;
+        private readonly IKrakenBacktestingService krakenBacktestingService;
 
         public KrakenBacktestsController(
-            IBacktestsRepository backtestsRepository,
-            IBacktestingService<KrakenMarketContext> backtestingService)
+            IKrakenBacktestingService krakenBacktestingService)
         {
-            this.backtestsRepository = backtestsRepository;
-            this.backtestingService = backtestingService;
+            this.krakenBacktestingService = krakenBacktestingService;
         }
 
         [HttpPost]
-        public async Task<IActionResult> StartAsync()
+        public async Task<IActionResult> RunAsync(
+            StartBacktestRequest request)
         {
-            return Ok();
+            var result = await krakenBacktestingService.RunAsync(request, HttpContext.RequestAborted);
+
+            if (result.IsFailure)
+            {
+                return BadRequest(result);
+            }
+
+            return Ok(result.Value);
         }
     }
 }

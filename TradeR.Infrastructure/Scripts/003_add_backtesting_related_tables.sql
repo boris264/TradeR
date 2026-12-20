@@ -31,4 +31,4 @@ CREATE TABLE public.backtests_trades
 	exit_reason VARCHAR(200) NOT NULL
 );
 
-CREATE UNIQUE INDEX backtests_trades_backtest_id ON public.backtests_trades (backtest_id);
+CREATE INDEX backtests_trades_backtest_id ON public.backtests_trades (backtest_id);

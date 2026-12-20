@@ -1,5 +1,3 @@
-using System;
-
 namespace TradeR.SharedKernel.Results
 {
     /// <summary>The outcome of an operation that returns a <typeparamref name="TValue"/> on success.</summary>
@@ -13,10 +11,7 @@ namespace TradeR.SharedKernel.Results
             _value = value;
         }
 
-        /// <summary>The value of a successful result. Throws when read on a failure; check <see cref="Result.IsSuccess"/> first.</summary>
-        public TValue Value => IsSuccess
-            ? _value!
-            : throw new InvalidOperationException($"Cannot read the value of a failed result ({Error}).");
+        public TValue Value => _value!;
 
         public static implicit operator Result<TValue>(TValue value)
         {
