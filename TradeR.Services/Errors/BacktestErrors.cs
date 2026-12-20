@@ -48,6 +48,14 @@ namespace TradeR.Services.Errors
                 ErrorType.NotFound);
         }
 
+        public static ServiceError NoTrades(Guid id)
+        {
+            return new ServiceError(
+                "Backtests.NoTrades",
+                $"Backtest {id}: no trades were found.",
+                ErrorType.NotFound);
+        }
+
         public static ServiceError PeriodNotAvailable(StartBacktestRequest request, AssetPairTimeRange timeRange)
         {
             return new ServiceError(

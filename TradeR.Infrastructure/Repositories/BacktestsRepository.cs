@@ -2,11 +2,13 @@
 using Microsoft.Extensions.Logging;
 using Npgsql;
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using TradeR.Services.Interfaces;
 using TradeR.Services.Models.Backtesting;
+using TradeR.Services.Models.Trades;
 using TradeR.SharedKernel.Results;
 
 namespace TradeR.Infrastructure.Repositories
@@ -59,9 +61,33 @@ namespace TradeR.Infrastructure.Repositories
                b.interval_minutes AS Interval,
                b."from" AS "From",
                b."to" AS "To",
-               CAST((SELECT COUNT(*) FROM public.backtests_trades t WHERE t.backtest_id = b.id) AS INT) AS TradesCount
+               CAST((SELECT COUNT(*) FROM public.backtests_trades t WHERE t.backtest_id = b.id) AS INT) AS TradesCount,
+               b.initial_balance AS InitialBalance
         FROM public.backtests b
         WHERE b.id = @Id
+        """;
+
+        private const string GetBacktestTradesSql = """
+        SELECT b.instrument AS AssetPair,
+               b.interval_minutes AS Interval,
+               b.strategy_name AS Strategy,
+               CAST(t.direction AS TEXT) AS Position,
+               t.amount AS CoinAmount,
+               t.bought_amount AS BoughtAmount,
+               t.currency AS Currency,
+               t.open_price AS OpenPrice,
+               t.close_price AS ClosePrice,
+               t.total_fees AS Fees,
+               t.profit_and_loss AS PnL,
+               t.open_time AT TIME ZONE 'UTC' AS OpenTime,
+               t.close_time AT TIME ZONE 'UTC' AS CloseTime,
+               t.entry_reason AS EntryReason,
+               t.exit_reason AS ExitReason,
+               b.initial_balance AS AccountSize
+        FROM public.backtests_trades t
+        JOIN public.backtests b ON b.id = t.backtest_id
+        WHERE t.backtest_id = @BacktestId
+        ORDER BY t.close_time
         """;
 
         private readonly ILogger<BacktestsRepository> logger;
@@ -175,6 +201,19 @@ namespace TradeR.Infrastructure.Repositories
                 From = DateTime.SpecifyKind(information.From, DateTimeKind.Utc),
                 To = DateTime.SpecifyKind(information.To, DateTimeKind.Utc)
             };
+        }
+
+        public async Task<IEnumerable<Trade>> GetTradesAsync(
+            Guid id,
+            CancellationToken cancellationToken = default)
+        {
+            await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
+            var trades = await connection.QueryAsync<Trade>(new CommandDefinition(
+                GetBacktestTradesSql,
+                new { BacktestId = id },
+                cancellationToken: cancellationToken));
+
+            return trades;
         }
     }
 }

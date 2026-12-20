@@ -18,6 +18,22 @@ namespace TradeR.Services.Backtesting
             this.backtestsRepository = backtestsRepository;
         }
 
+        public async Task<Result<BacktestMetrics>> GetMetricsAsync(
+            Guid id,
+            CancellationToken cancellationToken = default)
+        {
+            var backtest = await backtestsRepository.GetInformationAsync(id, cancellationToken);
+
+            if (backtest == null)
+            {
+                return BacktestErrors.BacktestNotFound(id);
+            }
+
+            var backtestTrades = await backtestsRepository.GetTradesAsync(id, cancellationToken);
+
+            return MetricsCalculator.Calculate(backtest.Id, backtest.InitialBalance, backtestTrades);
+        }
+
         public async Task<Result<BacktestInformation>> GetInformationAsync(
             Guid id,
             CancellationToken cancellationToken = default)

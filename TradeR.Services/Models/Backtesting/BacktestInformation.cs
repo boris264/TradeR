@@ -10,5 +10,6 @@ namespace TradeR.Services.Models.Backtesting
         MarketInterval Interval,
         DateTime From,
         DateTime To,
-        int TradesCount);
+        int TradesCount,
+        double InitialBalance);
 }

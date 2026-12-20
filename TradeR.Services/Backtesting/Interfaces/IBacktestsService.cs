@@ -8,6 +8,10 @@ namespace TradeR.Services.Backtesting.Interfaces
 {
     public interface IBacktestsService
     {
+        Task<Result<BacktestMetrics>> GetMetricsAsync(
+            Guid id,
+            CancellationToken cancellationToken = default);
+
         Task<Result<BacktestInformation>> GetInformationAsync(
             Guid id,
             CancellationToken cancellationToken = default);
