@@ -23,9 +23,9 @@
 | # | Feature | Done means... | Test(s) that prove it | ✅ |
 |---|---------|---------------|------------------------|----|
 | F1 | Data loading (source: Kraken OHLCVT CSVs imported into PostgreSQL) | Candles for a pair, interval and period stream in time order, with the strategy's preload candles in front | None yet | ☐ |
-| F2 | Engine loop | Signals fill at the next candle's open; preload candles feed the strategy but never trade; an open position closes at the last candle's close | `HistoricalDataEngineTests` | ✅ |
-| F3 | Order types (list: market at the next open, stop loss, take profit) | Stop loss and take profit fill at their own price when the candle's low or high reaches it, including on the entry candle | `HistoricalDataEngineTests` | ✅ |
-| F4 | Fees | One fraction (`Backtester:Fee`, now 0.035%) charged on every order's value, on open and close | `PnLCalculatorTests`, `HistoricalDataEngineTests` | ✅ |
+| F2 | Engine loop | Signals fill at the next candle's open; preload candles feed the strategy but never trade; an open position closes at the last candle's close | `SimulationEngineTests` | ✅ |
+| F3 | Order types (list: market at the next open, stop loss, take profit) | Stop loss and take profit fill at their own price when the candle's low or high reaches it, including on the entry candle | `SimulationEngineTests` | ✅ |
+| F4 | Fees | One fraction (`KrakenMarketContext.Fee`, now 0.035%) charged on every order's value, on open and close | `PnLCalculatorTests`, `SimulationEngineTests` | ✅ |
 | F5 | Config + validation | The fee is checked at startup; every `backtests.json` entry is checked (strategy exists, pair exists, period inside the stored candles) before anything runs | None yet | ☐ |
 | F6 | Indicators (N = 10: SMA, EMA, RSI, VWAP built; MACD, Bollinger Bands, Donchian channel, ATR, standard deviation (for the z-score), rate of change (for time-series momentum) to build) | Warm-up returns `null`, known series give known values, no `NaN` | `SimpleMovingAverageTests`, `ExponentialMovingAverageTests`, `RelativeStrengthIndexTests`, `VolumeWeightedAveragePriceTests`; none yet for the 6 new ones | ☐ |
 | F7 | Strategies (N = 11, listed in the table below) | Each strategy has tests for its entry, exit, stop loss and take profit rules | See the table below | ☐ |
@@ -62,7 +62,7 @@
 - Hand-checked cases (which, how many):
   - `PnLCalculatorTests`: expected values worked out by hand with a 1% fee.
   - RSI: checked against a published calculation sheet (LiteFinance).
-  - Engine: position size and the balance cap, worked out by hand in `HistoricalDataEngineTests`.
+  - Engine: position size and the balance cap, worked out by hand in `SimulationEngineTests`.
 - Matches TradingView for: the 200 EMA, with 1,200 preload candles. Tolerance accepted: ____. Gap explained? Yes: with only 200 preload candles the EMA starts from its seed (the simple average) right before the period, while TradingView has run it over thousands of candles. The gap (1891 vs 1886) closed once the seed had about 1,000 candles to fade.
 - Indicator edge cases tested (warm-up, flat prices, divide-by-zero, ____):
   - warm-up returns `null` (SMA, EMA, RSI);

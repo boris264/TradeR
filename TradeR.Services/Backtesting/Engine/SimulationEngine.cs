@@ -18,7 +18,7 @@ using TradeR.SharedKernel.Results;
 
 namespace Backtester.Engine
 {
-    public class SimulationEngine : IEngine
+    internal class SimulationEngine : IEngine
     {
         private readonly EngineConfiguration engineConfiguration;
         private Position? openPosition;

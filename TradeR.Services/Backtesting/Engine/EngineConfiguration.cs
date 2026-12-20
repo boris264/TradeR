@@ -4,7 +4,7 @@ using TradeR.SharedKernel.Extensions;
 
 namespace Backtester.Engine
 {
-    public class EngineConfiguration : IEquatable<EngineConfiguration>
+    internal class EngineConfiguration : IEquatable<EngineConfiguration>
     {
         public EngineConfiguration(
             string assetPair,

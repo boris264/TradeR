@@ -1,6 +1,5 @@
 ﻿using Dapper;
 using Npgsql;
-using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Runtime.CompilerServices;
@@ -10,7 +9,6 @@ using System.Threading.Tasks;
 using TradeR.Infrastructure.Models.Db;
 using TradeR.Infrastructure.Models.Dtos;
 using TradeR.Infrastructure.Repositories.Interfaces;
-using TradeR.Services.Models.Market;
 
 namespace TradeR.Infrastructure.Repositories
 {
@@ -64,14 +62,6 @@ namespace TradeR.Infrastructure.Repositories
         private const string GetAvailableAssetPairsSql = """
             SELECT name
             FROM kraken.asset_pairs
-        """;
-
-        private const string GetAvailableTimespanForAssetPairSql = """
-            SELECT MIN(timestamp) AS from,
-                   MAX(timestamp) AS to
-            FROM kraken.ohlcvt
-            WHERE asset_pair = @AssetPair AND 
-                  interval_minutes = @Interval
         """;
 
         private readonly NpgsqlDataSource dataSource;
@@ -133,32 +123,6 @@ namespace TradeR.Infrastructure.Repositories
             return await connection.QueryAsync<KrakenAssetPair>(new CommandDefinition(
                 GetAvailableAssetPairsSql,
                 cancellationToken: cancellationToken));
-        }
-
-        public async Task<(DateTime from, DateTime to)?> GetAvailableTimespanForAssetPair(
-            string assetPair,
-            MarketInterval interval,
-            CancellationToken cancellationToken)
-        {
-            await using NpgsqlConnection connection = await dataSource.OpenConnectionAsync(cancellationToken);
-            var timestamps = await connection.QueryFirstAsync<(long? from, long? to)>(new CommandDefinition(
-                GetAvailableTimespanForAssetPairSql,
-                new
-                {
-                    AssetPair = assetPair,
-                    Interval = interval
-                },
-                cancellationToken: cancellationToken));
-
-            if (timestamps.from == null || timestamps.to == null)
-            {
-                return null;
-            }
-
-            return (
-                DateTimeOffset.FromUnixTimeSeconds(timestamps.from.Value).ToUniversalTime().Date,
-                DateTimeOffset.FromUnixTimeSeconds(timestamps.to.Value).ToUniversalTime().Date
-            );
         }
 
         public async Task<HashSet<string>> GetAssetPairsThatDontExist(

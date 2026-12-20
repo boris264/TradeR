@@ -7,6 +7,6 @@ namespace Backtester.Backtester.Interfaces
 {
     internal interface IBacktester
     {
-        Task RunAsync(IEnumerable<StartBacktestRequest> requests, CancellationToken cancellationToken);
+        Task RunAsync(IReadOnlyList<StartBacktestRequest> requests, CancellationToken cancellationToken);
     }
 }

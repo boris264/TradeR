@@ -1,4 +1,5 @@
 using TradeR.Infrastructure.DependencyInjection;
+using TradeR.Services.DependencyInjection;
 
 namespace TradeR.Api
 {
@@ -13,6 +14,7 @@ namespace TradeR.Api
             builder.Services.AddOpenApi();
 
             builder.Services.AddInfrastructureServices(builder.Configuration);
+            builder.Services.AddBacktesting();
 
             var app = builder.Build();
 
