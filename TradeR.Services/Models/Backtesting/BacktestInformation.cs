@@ -11,5 +11,6 @@ namespace TradeR.Services.Models.Backtesting
         DateTime From,
         DateTime To,
         int TradesCount,
-        double InitialBalance);
+        double InitialBalance,
+        DateTime CreatedOn);
 }

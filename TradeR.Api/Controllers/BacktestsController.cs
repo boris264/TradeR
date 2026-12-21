@@ -18,6 +18,23 @@ namespace TradeR.Api.Controllers
             this.backtestsService = backtestsService;
         }
 
+        [HttpGet]
+        [ProducesResponseType<PagedList<BacktestSummary>>(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        public async Task<IActionResult> GetPagedListAsync(
+            [FromQuery] int page = 1,
+            [FromQuery] int pageSize = 50)
+        {
+            var result = await backtestsService.GetBacktestsAsync(page, pageSize, HttpContext.RequestAborted);
+
+            if (result.IsFailure)
+            {
+                return BadRequest(result);
+            }
+
+            return Ok(result.Value);
+        }
+
         [HttpGet("{id:guid}")]
         [ProducesResponseType<BacktestInformation>(StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]

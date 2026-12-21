@@ -82,6 +82,13 @@ Nothing refreshes it automatically. After every later import, run:
 REFRESH MATERIALIZED VIEW kraken.asset_pairs_time_range;
 ```
 
+The last two scripts create the tables for saved backtests and their trades, and add the time each backtest was saved. Run them in order:
+
+```bash
+psql -d <database> -f TradeR.Infrastructure/Scripts/003_add_backtesting_related_tables.sql
+psql -d <database> -f TradeR.Infrastructure/Scripts/004_add_created_on_to_backtests.sql
+```
+
 ### Import Kraken historical data
 1. **Download the data.** Kraken publishes its full history as downloadable CSV files:
    - **Candles (OHLCVT):** [Downloadable historical OHLCVT data](https://support.kraken.com/articles/360047124832-downloadable-historical-ohlcvt-open-high-low-close-volume-trades-data)

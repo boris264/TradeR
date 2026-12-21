@@ -21,5 +21,12 @@ namespace TradeR.Services.Interfaces
             long offset,
             int count,
             CancellationToken cancellationToken = default);
+
+        Task<int> CountAsync(CancellationToken cancellationToken = default);
+
+        Task<IReadOnlyList<BacktestSummary>> GetSummariesPageAsync(
+            long offset,
+            int count,
+            CancellationToken cancellationToken = default);
     }
 }

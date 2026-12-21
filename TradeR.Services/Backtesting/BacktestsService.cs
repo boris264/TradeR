@@ -22,13 +22,31 @@ namespace TradeR.Services.Backtesting
             this.backtestsRepository = backtestsRepository;
         }
 
+        public async Task<Result<PagedList<BacktestSummary>>> GetBacktestsAsync(
+            int page,
+            int pageSize,
+            CancellationToken cancellationToken = default)
+        {
+            if (!IsValidPage(page, pageSize))
+            {
+                return BacktestErrors.InvalidPage(page, pageSize, MaxPageSize);
+            }
+
+            var totalCount = await backtestsRepository.CountAsync(cancellationToken);
+
+            var offset = (long)(page - 1) * pageSize;
+            var backtests = await backtestsRepository.GetSummariesPageAsync(offset, pageSize, cancellationToken);
+
+            return new PagedList<BacktestSummary>(backtests, page, pageSize, totalCount);
+        }
+
         public async Task<Result<PagedList<Trade>>> GetTradesAsync(
             Guid id,
             int page,
             int pageSize,
             CancellationToken cancellationToken = default)
         {
-            if (page < 1 || pageSize < 1 || pageSize > MaxPageSize)
+            if (!IsValidPage(page, pageSize))
             {
                 return BacktestErrors.InvalidPage(page, pageSize, MaxPageSize);
             }
@@ -74,6 +92,11 @@ namespace TradeR.Services.Backtesting
             }
 
             return information;
+        }
+
+        private static bool IsValidPage(int page, int pageSize)
+        {
+            return page >= 1 && pageSize >= 1 && pageSize <= MaxPageSize;
         }
     }
 }

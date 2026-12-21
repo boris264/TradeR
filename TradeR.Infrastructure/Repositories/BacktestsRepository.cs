@@ -62,9 +62,26 @@ namespace TradeR.Infrastructure.Repositories
                b."from" AS "From",
                b."to" AS "To",
                CAST((SELECT COUNT(*) FROM public.backtests_trades t WHERE t.backtest_id = b.id) AS INT) AS TradesCount,
-               b.initial_balance AS InitialBalance
+               b.initial_balance AS InitialBalance,
+               b.created_on AT TIME ZONE 'UTC' AS CreatedOn
         FROM public.backtests b
         WHERE b.id = @Id
+        """;
+
+        private const string CountBacktestsSql = """
+        SELECT CAST(COUNT(*) AS INT)
+        FROM public.backtests
+        """;
+
+        private const string GetBacktestSummariesPageSql = """
+        SELECT id AS Id,
+               instrument AS AssetPair,
+               strategy_name AS StrategyName,
+               interval_minutes AS Interval,
+               created_on AT TIME ZONE 'UTC' AS CreatedOn
+        FROM public.backtests
+        ORDER BY created_on DESC, id
+        LIMIT @Count OFFSET @Offset
         """;
 
         private const string GetBacktestTradesSql = """
@@ -243,6 +260,29 @@ namespace TradeR.Infrastructure.Repositories
                 cancellationToken: cancellationToken));
 
             return trades.AsList();
+        }
+
+        public async Task<int> CountAsync(CancellationToken cancellationToken = default)
+        {
+            await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
+
+            return await connection.ExecuteScalarAsync<int>(new CommandDefinition(
+                CountBacktestsSql,
+                cancellationToken: cancellationToken));
+        }
+
+        public async Task<IReadOnlyList<BacktestSummary>> GetSummariesPageAsync(
+            long offset,
+            int count,
+            CancellationToken cancellationToken = default)
+        {
+            await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
+            var backtests = await connection.QueryAsync<BacktestSummary>(new CommandDefinition(
+                GetBacktestSummariesPageSql,
+                new { Offset = offset, Count = count },
+                cancellationToken: cancellationToken));
+
+            return backtests.AsList();
         }
     }
 }

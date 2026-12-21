@@ -31,10 +31,11 @@ cd Backtester/bin/Release/net10.0 && dotnet Backtester.dll
 
 Run it from its output folder: `TradeWriter` opens `Templates/BacktestTemplate.xlsx` and saves the workbook relative to the current folder, so `dotnet run` from the repository root can't save results.
 
-The database schema is three hand-written scripts in `TradeR.Infrastructure/Scripts/`, run manually against PostgreSQL. There is no migration tool.
+The database schema is four hand-written scripts in `TradeR.Infrastructure/Scripts/`, run manually against PostgreSQL. There is no migration tool.
 - `001_initial_kraken_market_data_db_structure.sql` creates the schema and tables.
 - `002_add_asset_pairs_time_range_materialized_view.sql` creates the `kraken.asset_pairs_time_range` materialized view. Run it after importing, and run `REFRESH MATERIALIZED VIEW kraken.asset_pairs_time_range;` after every later import. Nothing refreshes it automatically.
 - `003_add_backtesting_related_tables.sql` creates the tables for saved backtests and their trades.
+- `004_add_created_on_to_backtests.sql` adds `backtests.created_on`, which the database sets when a backtest is saved. Backtests saved before the script get the time it ran.
 
 ## Architecture
 
@@ -81,7 +82,8 @@ Projects and dependencies (arrows point to what is referenced):
 - **Backtester** (console) → Infrastructure, Services. The menu, reading `backtests.json`, and saving the workbook. See the Backtester section below.
 - **TradeR.Api** (web API) → Infrastructure, Services.
   - `POST /api/kraken-backtests` runs one backtest, saves it with its trades and returns its id.
-  - `GET /api/backtests/{id}` returns a saved backtest's pair, strategy, interval, period, number of trades and initial balance, or 404.
+  - `GET /api/backtests?page=1&pageSize=50` returns one page of saved backtests, newest first, as a `PagedList<BacktestSummary>` (id, pair, strategy, interval, creation time). It returns 400 for an invalid page or page size.
+  - `GET /api/backtests/{id}` returns a saved backtest's pair, strategy, interval, period, number of trades, initial balance and creation time, or 404.
   - `GET /api/backtests/{id}/metrics` returns a saved backtest's metrics (win rate, P&L, profit factor, max drawdown and so on), or 404 when it doesn't exist or has no trades to count. Trades closed at the end of the backtest don't count.
   - `GET /api/backtests/{id}/trades?page=1&pageSize=50` returns one page of a saved backtest's trades, ordered by close time, as a `PagedList<Trade>`. The page size is at most 100. It returns 400 for an invalid page or page size, and 404 when the backtest doesn't exist.
 - **Layering rule:**
@@ -166,7 +168,7 @@ The design is in `docs/backtester.md`, which covers more than what's built. Not 
 - **Edit the template in Excel**, not with openpyxl, which drops the Summary chart. ClosedXML keeps it when saving.
 - **Fee:** a fraction charged on every order's value. It comes from the market context (`KrakenMarketContext.Fee`, 0.00035), not from a setting.
 - **Settings order:** `appsettings.json` (copied to the output folder), then environment variables, then user secrets, then `backtests.json` (optional), which is added last and wins.
-- **Dates are UTC.** `EngineConfiguration`, `MarketDataLoadRequest` and the candle reader reject any other `DateTimeKind`. The period is `From` inclusive, `To` exclusive. The date columns in `public.backtests` and `public.backtests_trades` are `TIMESTAMP` without a time zone and hold UTC, so inserts use `AT TIME ZONE 'UTC'` and reads mark the dates as UTC.
+- **Dates are UTC.** `EngineConfiguration`, `MarketDataLoadRequest` and the candle reader reject any other `DateTimeKind`. The period is `From` inclusive, `To` exclusive. The date columns in `public.backtests` and `public.backtests_trades` are `TIMESTAMP` without a time zone and hold UTC, so inserts use `AT TIME ZONE 'UTC'` and reads mark the dates as UTC. `created_on` defaults to `now() AT TIME ZONE 'UTC'`, so the insert doesn't set it.
 
 ### Kraken REST API quirks
 These were confirmed against the live API:

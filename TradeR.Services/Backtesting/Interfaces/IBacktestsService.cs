@@ -23,5 +23,10 @@ namespace TradeR.Services.Backtesting.Interfaces
             int page,
             int pageSize,
             CancellationToken cancellationToken = default);
+
+        Task<Result<PagedList<BacktestSummary>>> GetBacktestsAsync(
+            int page,
+            int pageSize,
+            CancellationToken cancellationToken = default);
     }
 }
