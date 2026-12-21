@@ -6,4 +6,5 @@
   <Project Path="TradeR.Services/TradeR.Services.csproj" Id="d9a0dc0e-4882-4326-bb02-31b66383a935" />
   <Project Path="TradeR.SharedKernel/TradeR.SharedKernel.csproj" />
   <Project Path="TradeR.Tests/TradeR.Tests.csproj" />
+  <Project Path="TradeR.UI/TradeR.UI.csproj" Id="0d7f55e8-f112-4127-a74b-045c0c255663" />
 </Solution>
