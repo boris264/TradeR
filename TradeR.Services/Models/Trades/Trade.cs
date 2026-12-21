@@ -1,20 +1,15 @@
 ﻿using System;
-using TradeR.Services.Models.Market;
+using System.Text.Json.Serialization;
 using TradeR.SharedKernel.Enums;
 
 namespace TradeR.Services.Models.Trades
 {
     public class Trade
     {
-        public required string AssetPair { get; set; }
-
-        public MarketInterval Interval { get; set; }
-
-        public required string Strategy { get; set; }
-
+        [JsonConverter(typeof(JsonStringEnumConverter<PositionDirection>))]
         public PositionDirection Position { get; set; }
 
-        public double CoinAmount { get; set; }
+        public double Amount { get; set; }
 
         public double BoughtAmount { get; set; }
 
@@ -35,7 +30,5 @@ namespace TradeR.Services.Models.Trades
         public string EntryReason { get; set; } = string.Empty;
 
         public string ExitReason { get; set; } = string.Empty;
-
-        public double AccountSize { get; set; }
     }
 }

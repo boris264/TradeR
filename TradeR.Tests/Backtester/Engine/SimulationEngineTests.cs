@@ -351,9 +351,6 @@ namespace TradeR.Tests.Backtester.Engine
 
             Trade row = SingleRow(await RunTradesAsync(strategy, candles));
 
-            Assert.That(row.AssetPair, Is.EqualTo(AssetPair));
-            Assert.That(row.Interval, Is.EqualTo(Interval));
-            Assert.That(row.Strategy, Is.EqualTo(StrategyName));
             Assert.That(row.Position, Is.EqualTo(PositionDirection.Short));
             Assert.That(row.EntryReason, Is.EqualTo(EntryReason));
         }
@@ -398,7 +395,7 @@ namespace TradeR.Tests.Backtester.Engine
 
             Trade row = SingleRow(await RunTradesAsync(strategy, candles));
 
-            double grossPnL = (row.ClosePrice - row.OpenPrice) * row.CoinAmount * s;
+            double grossPnL = (row.ClosePrice - row.OpenPrice) * row.Amount * s;
             Assert.That(row.Fees, Is.GreaterThan(0));
             Assert.That(row.PnL + row.Fees, Is.EqualTo(grossPnL).Within(Tolerance));
             Assert.That(grossPnL, Is.GreaterThan(0));
@@ -418,7 +415,7 @@ namespace TradeR.Tests.Backtester.Engine
 
             Trade row = SingleRow(await RunTradesAsync(strategy, candles));
 
-            Assert.That(row.BoughtAmount, Is.EqualTo(row.CoinAmount * row.OpenPrice).Within(Tolerance));
+            Assert.That(row.BoughtAmount, Is.EqualTo(row.Amount * row.OpenPrice).Within(Tolerance));
         }
 
         [TestCase(PositionDirection.Long)]
@@ -440,7 +437,7 @@ namespace TradeR.Tests.Backtester.Engine
             Trade row = SingleRow(await RunTradesAsync(strategy, candles));
 
             double expectedCoins = InitialBalance * RiskSize / Math.Abs(fillPrice - stop);
-            Assert.That(row.CoinAmount, Is.EqualTo(expectedCoins).Within(Tolerance));
+            Assert.That(row.Amount, Is.EqualTo(expectedCoins).Within(Tolerance));
         }
 
         [Test]
@@ -459,8 +456,8 @@ namespace TradeR.Tests.Backtester.Engine
             Trade row = SingleRow(await RunTradesAsync(strategy, candles));
 
             double expectedCoins = InitialBalance / (fillPrice * (1 + Fee));
-            Assert.That(row.CoinAmount, Is.EqualTo(expectedCoins).Within(Tolerance));
-            Assert.That(row.CoinAmount * row.OpenPrice * (1 + Fee), Is.LessThanOrEqualTo(InitialBalance + Tolerance));
+            Assert.That(row.Amount, Is.EqualTo(expectedCoins).Within(Tolerance));
+            Assert.That(row.Amount * row.OpenPrice * (1 + Fee), Is.LessThanOrEqualTo(InitialBalance + Tolerance));
         }
 
         [TestCase(95.0)]
@@ -481,7 +478,7 @@ namespace TradeR.Tests.Backtester.Engine
             Assert.That(rows[0].PnL < 0, Is.EqualTo(firstExitPrice < 100));
             double balanceAfterFirstTrade = InitialBalance + rows[0].PnL;
             double expectedCoins = balanceAfterFirstTrade * RiskSize / (secondFillPrice - secondStop);
-            Assert.That(rows[1].CoinAmount, Is.EqualTo(expectedCoins).Within(Tolerance));
+            Assert.That(rows[1].Amount, Is.EqualTo(expectedCoins).Within(Tolerance));
         }
 
         [Test]
@@ -502,7 +499,7 @@ namespace TradeR.Tests.Backtester.Engine
             Assert.That(rows[0].PnL, Is.Negative);
             double balanceAfterFirstTrade = InitialBalance + rows[0].PnL;
             double expectedCoins = balanceAfterFirstTrade / (secondFillPrice * (1 + Fee));
-            Assert.That(rows[1].CoinAmount, Is.EqualTo(expectedCoins).Within(Tolerance));
+            Assert.That(rows[1].Amount, Is.EqualTo(expectedCoins).Within(Tolerance));
         }
 
         [TestCase(PositionDirection.Long)]
@@ -525,21 +522,6 @@ namespace TradeR.Tests.Backtester.Engine
         }
 
         [Test]
-        public async Task StartAsync_SeveralTrades_AccountSizeIsInitialBalanceOnEveryRow()
-        {
-            FakeStrategy strategy = NewStrategy()
-                .SignalOn(T(0), Entry(PositionDirection.Long, stop: 90))
-                .SignalOn(T(2), Exit())
-                .SignalOn(T(3), Entry(PositionDirection.Long, stop: 190));
-            List<OhlcvtCandle> candles = TwoTradeCandles(95.0, 200);
-
-            List<Trade> rows = await RunTradesAsync(strategy, candles);
-
-            Assert.That(rows, Has.Count.EqualTo(2));
-            Assert.That(rows.Select(x => x.AccountSize), Is.All.EqualTo(InitialBalance));
-        }
-
-        [Test]
         public async Task StartAsync_EntrySignalWhilePositionOpen_IsIgnored()
         {
             FakeStrategy strategy = NewStrategy()
@@ -558,7 +540,7 @@ namespace TradeR.Tests.Backtester.Engine
 
             Assert.That(row.EntryReason, Is.EqualTo("First entry"));
             Assert.That(row.OpenPrice, Is.EqualTo(100).Within(Tolerance));
-            Assert.That(row.CoinAmount, Is.EqualTo(InitialBalance * RiskSize / 10).Within(Tolerance));
+            Assert.That(row.Amount, Is.EqualTo(InitialBalance * RiskSize / 10).Within(Tolerance));
             Assert.That(row.ExitReason, Is.EqualTo(EndOfBacktestReason));
         }
 

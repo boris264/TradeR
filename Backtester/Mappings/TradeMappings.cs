@@ -1,4 +1,5 @@
 ﻿using TradeR.Infrastructure.Models.Excel;
+using TradeR.Services.Models.Backtesting;
 using TradeR.Services.Models.Trades;
 
 namespace Backtester.Mappings
@@ -6,14 +7,15 @@ namespace Backtester.Mappings
     internal static class TradeMappings
     {
         public static TradeRow ToTradeRow(
-            this Trade source)
+            this Trade source,
+            StartBacktestRequest request)
             => new TradeRow()
             {
-                AssetPair = source.AssetPair,
-                Interval = source.Interval,
-                Strategy = source.Strategy,
+                AssetPair = request.AssetPair,
+                Interval = request.Interval,
+                Strategy = request.StrategyName,
                 Position = source.Position,
-                CoinAmount = source.CoinAmount,
+                CoinAmount = source.Amount,
                 BoughtAmount = source.BoughtAmount,
                 Currency = source.Currency,
                 OpenPrice = source.OpenPrice,
@@ -24,7 +26,7 @@ namespace Backtester.Mappings
                 CloseTime = source.CloseTime,
                 EntryReason = source.EntryReason,
                 ExitReason = source.ExitReason,
-                AccountSize = source.AccountSize,
+                AccountSize = request.InitialBalance,
             };
     }
 }

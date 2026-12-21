@@ -52,6 +52,7 @@ Projects and dependencies (arrows point to what is referenced):
   - `Common/PnLCalculator`: a generic P&L calculator, not tied to any exchange. The fee is passed to its constructor. A partial close pays only its share of the opening fee. Invalid input throws.
   - `Enums/`: `PositionDirection` (`Long`, `Short`) and `AnchorPoint` (`Session`, `Week`, `Month`, used by VWAP).
   - `Extensions/`: `ArgumentException.ThrowIfNotUtc`.
+  - `Pagination/PagedList<T>`: one page of a list, with its page number, page size, total count and total pages.
 - **TradeR.Services** → SharedKernel, plus `Microsoft.Extensions.Logging` for the strategies' loggers. The application core:
   - the models: `OhlcvtCandle`, `MarketInterval` (its values are minutes), `Order`, `Position`, `EntrySignal`/`ExitSignal` (`Reason` is `required`);
   - the strategies:
@@ -80,7 +81,9 @@ Projects and dependencies (arrows point to what is referenced):
 - **Backtester** (console) → Infrastructure, Services. The menu, reading `backtests.json`, and saving the workbook. See the Backtester section below.
 - **TradeR.Api** (web API) → Infrastructure, Services.
   - `POST /api/kraken-backtests` runs one backtest, saves it with its trades and returns its id.
-  - `GET /api/backtests/{id}` returns a saved backtest's pair, strategy, interval, period and number of trades, or 404.
+  - `GET /api/backtests/{id}` returns a saved backtest's pair, strategy, interval, period, number of trades and initial balance, or 404.
+  - `GET /api/backtests/{id}/metrics` returns a saved backtest's metrics (win rate, P&L, profit factor, max drawdown and so on), or 404 when it doesn't exist or has no trades to count. Trades closed at the end of the backtest don't count.
+  - `GET /api/backtests/{id}/trades?page=1&pageSize=50` returns one page of a saved backtest's trades, ordered by close time, as a `PagedList<Trade>`. The page size is at most 100. It returns 400 for an invalid page or page size, and 404 when the backtest doesn't exist.
 - **Layering rule:**
   - Services is the application core. It owns the models and the interfaces it consumes, e.g. `ICandleReader`.
   - Infrastructure implements those interfaces, so the references run Infrastructure → Services → SharedKernel. Services never references Infrastructure.
@@ -158,7 +161,7 @@ The design is in `docs/backtester.md`, which covers more than what's built. Not 
   - Size = current balance × risk ÷ distance to the stop, capped so the value plus the opening fee fits in the current balance. The current balance includes realized P&L.
   - A position still open at the end closes at the last candle's close, at that candle's timestamp.
   - The engine writes the exit reasons `Stop Loss`, `Take Profit` and `End of backtest`.
-  - `TradeRow.AccountSize` is the initial balance on every row.
+  - `Trade` holds only the trade itself. `ToTradeRow` fills the Excel row's asset pair, interval, strategy and account size from the run's `StartBacktestRequest`, so `TradeRow.AccountSize` is the initial balance on every row.
 - **`TradeRow` property order is the Excel column order**, because `TradeWriter` inserts the rows by reflection. Changing it means changing the template's `Trades` sheet and the table in `docs/backtester.md` too.
 - **Edit the template in Excel**, not with openpyxl, which drops the Summary chart. ClosedXML keeps it when saving.
 - **Fee:** a fraction charged on every order's value. It comes from the market context (`KrakenMarketContext.Fee`, 0.00035), not from a setting.

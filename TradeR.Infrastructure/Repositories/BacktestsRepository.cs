@@ -68,26 +68,40 @@ namespace TradeR.Infrastructure.Repositories
         """;
 
         private const string GetBacktestTradesSql = """
-        SELECT b.instrument AS AssetPair,
-               b.interval_minutes AS Interval,
-               b.strategy_name AS Strategy,
-               CAST(t.direction AS TEXT) AS Position,
-               t.amount AS CoinAmount,
-               t.bought_amount AS BoughtAmount,
-               t.currency AS Currency,
-               t.open_price AS OpenPrice,
-               t.close_price AS ClosePrice,
-               t.total_fees AS Fees,
-               t.profit_and_loss AS PnL,
-               t.open_time AT TIME ZONE 'UTC' AS OpenTime,
-               t.close_time AT TIME ZONE 'UTC' AS CloseTime,
-               t.entry_reason AS EntryReason,
-               t.exit_reason AS ExitReason,
-               b.initial_balance AS AccountSize
-        FROM public.backtests_trades t
-        JOIN public.backtests b ON b.id = t.backtest_id
-        WHERE t.backtest_id = @BacktestId
-        ORDER BY t.close_time
+        SELECT CAST(direction AS TEXT) AS Position,
+               amount AS Amount,
+               bought_amount AS BoughtAmount,
+               currency AS Currency,
+               open_price AS OpenPrice,
+               close_price AS ClosePrice,
+               total_fees AS Fees,
+               profit_and_loss AS PnL,
+               open_time AT TIME ZONE 'UTC' AS OpenTime,
+               close_time AT TIME ZONE 'UTC' AS CloseTime,
+               entry_reason AS EntryReason,
+               exit_reason AS ExitReason
+        FROM public.backtests_trades
+        WHERE backtest_id = @BacktestId
+        ORDER BY close_time, id
+        """;
+
+        private const string GetBacktestTradesPageSql = """
+        SELECT CAST(direction AS TEXT) AS Position,
+               amount AS Amount,
+               bought_amount AS BoughtAmount,
+               currency AS Currency,
+               open_price AS OpenPrice,
+               close_price AS ClosePrice,
+               total_fees AS Fees,
+               profit_and_loss AS PnL,
+               open_time AT TIME ZONE 'UTC' AS OpenTime,
+               close_time AT TIME ZONE 'UTC' AS CloseTime,
+               entry_reason AS EntryReason,
+               exit_reason AS ExitReason
+        FROM public.backtests_trades
+        WHERE backtest_id = @BacktestId
+        ORDER BY close_time, id
+        LIMIT @Count OFFSET @Offset
         """;
 
         private readonly ILogger<BacktestsRepository> logger;
@@ -139,7 +153,7 @@ namespace TradeR.Infrastructure.Repositories
                         {
                             BacktestId = insertedBacktestId,
                             Direction = t.Position.ToString().ToLower(),
-                            Amount = t.CoinAmount,
+                            t.Amount,
                             t.BoughtAmount,
                             t.Currency,
                             t.OpenPrice,
@@ -214,6 +228,21 @@ namespace TradeR.Infrastructure.Repositories
                 cancellationToken: cancellationToken));
 
             return trades;
+        }
+
+        public async Task<IReadOnlyList<Trade>> GetTradesPageAsync(
+            Guid id,
+            long offset,
+            int count,
+            CancellationToken cancellationToken = default)
+        {
+            await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
+            var trades = await connection.QueryAsync<Trade>(new CommandDefinition(
+                GetBacktestTradesPageSql,
+                new { BacktestId = id, Offset = offset, Count = count },
+                cancellationToken: cancellationToken));
+
+            return trades.AsList();
         }
     }
 }

@@ -8,10 +8,10 @@ using System.Threading;
 using System.Threading.Tasks;
 using TradeR.Infrastructure.Configurations.Kraken;
 using TradeR.Infrastructure.Interfaces;
+using TradeR.Infrastructure.Models.Excel;
 using TradeR.Services.Backtesting.Interfaces;
 using TradeR.Services.Errors;
 using TradeR.Services.Models.Backtesting;
-using TradeR.Services.Models.Trades;
 
 namespace Backtester.Backtester
 {
@@ -53,12 +53,12 @@ namespace Backtester.Backtester
                     return;
                 }
 
-                var producedTrades = new List<Trade>();
+                var producedTrades = new List<TradeRow>();
                 foreach (var backtest in backtestsResult.Value)
                 {
                     if (backtest.Trades.IsSuccess)
                     {
-                        producedTrades.AddRange(backtest.Trades.Value);
+                        producedTrades.AddRange(backtest.Trades.Value.Select(t => t.ToTradeRow(backtest.Request)));
                     }
                     else
                     {
@@ -77,7 +77,7 @@ namespace Backtester.Backtester
 
                 var saveResult = await tradeWriter.SaveTrades(
                     $"Backtest-{DateTime.Now:HH_mm_dd-MM-yyyy}.xlsx",
-                    producedTrades.Select(t => t.ToTradeRow()));
+                    producedTrades);
 
                 if (saveResult.IsFailure)
                 {

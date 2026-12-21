@@ -56,6 +56,14 @@ namespace TradeR.Services.Errors
                 ErrorType.NotFound);
         }
 
+        public static ServiceError InvalidPage(int page, int pageSize, int maxPageSize)
+        {
+            return new ServiceError(
+                "Backtests.InvalidPage",
+                $"The page must be at least 1 and the page size between 1 and {maxPageSize}, but they were {page} and {pageSize}.",
+                ErrorType.Validation);
+        }
+
         public static ServiceError PeriodNotAvailable(StartBacktestRequest request, AssetPairTimeRange timeRange)
         {
             return new ServiceError(

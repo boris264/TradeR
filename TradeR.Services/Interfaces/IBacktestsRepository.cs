@@ -16,5 +16,10 @@ namespace TradeR.Services.Interfaces
 
         Task<IEnumerable<Trade>> GetTradesAsync(Guid id, CancellationToken cancellationToken = default);
 
+        Task<IReadOnlyList<Trade>> GetTradesPageAsync(
+            Guid id,
+            long offset,
+            int count,
+            CancellationToken cancellationToken = default);
     }
 }

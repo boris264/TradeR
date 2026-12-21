@@ -223,11 +223,8 @@ namespace Backtester.Engine
 
             return new Trade()
             {
-                AssetPair = engineConfiguration.AssetPair,
-                Interval = engineConfiguration.Interval,
-                Strategy = strategy.Name,
                 Position = openPosition.Direction,
-                CoinAmount = openPosition.OpenOrder.Amount,
+                Amount = openPosition.OpenOrder.Amount,
                 BoughtAmount = openPosition.OpenOrder.Amount * openPosition.OpenOrder.Price,
                 OpenPrice = openPosition.OpenOrder.Price,
                 ClosePrice = openPosition.CloseOrder!.Price,
@@ -237,7 +234,6 @@ namespace Backtester.Engine
                 CloseTime = closeTime,
                 EntryReason = openPosition.EntryReason,
                 ExitReason = openPosition.ExitReason ?? string.Empty,
-                AccountSize = engineConfiguration.InitialBalance,
             };
         }
 
