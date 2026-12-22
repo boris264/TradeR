@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.AspNetCore.Components.WebAssembly.Hosting;
+using TradeR.UI.Api;
 
 namespace TradeR.UI
 {
@@ -12,6 +13,7 @@ namespace TradeR.UI
             builder.RootComponents.Add<HeadOutlet>("head::after");
 
             builder.Services.AddScoped(sp => new HttpClient { BaseAddress = new Uri(builder.HostEnvironment.BaseAddress) });
+            builder.Services.AddApiClients(builder.Configuration);
 
             await builder.Build().RunAsync();
         }

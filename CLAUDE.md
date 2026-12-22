@@ -31,6 +31,14 @@ cd Backtester/bin/Release/net10.0 && dotnet Backtester.dll
 
 Run it from its output folder: `TradeWriter` opens `Templates/BacktestTemplate.xlsx` and saves the workbook relative to the current folder, so `dotnet run` from the repository root can't save results.
 
+API and Blazor app (run both, with the `https` profiles, because the app calls the API at `https://localhost:7257`):
+
+```bash
+dotnet user-secrets set ConnectionStrings:KrakenMarketData "Host=...;Database=...;Username=...;Password=..." --project TradeR.Api
+dotnet run --project TradeR.Api --launch-profile https
+dotnet run --project TradeR.UI --launch-profile https
+```
+
 The database schema is four hand-written scripts in `TradeR.Infrastructure/Scripts/`, run manually against PostgreSQL. There is no migration tool.
 - `001_initial_kraken_market_data_db_structure.sql` creates the schema and tables.
 - `002_add_asset_pairs_time_range_materialized_view.sql` creates the `kraken.asset_pairs_time_range` materialized view. Run it after importing, and run `REFRESH MATERIALIZED VIEW kraken.asset_pairs_time_range;` after every later import. Nothing refreshes it automatically.
@@ -81,11 +89,16 @@ Projects and dependencies (arrows point to what is referenced):
 - **Importer** (console) → Infrastructure, Services. Loads Kraken's historical CSV dumps.
 - **Backtester** (console) → Infrastructure, Services. The menu, reading `backtests.json`, and saving the workbook. See the Backtester section below.
 - **TradeR.Api** (web API) → Infrastructure, Services.
+  - The origins allowed to call it from a browser are in `Cors:AllowedOrigins`, which is only set in `appsettings.Development.json`.
   - `POST /api/kraken-backtests` runs one backtest, saves it with its trades and returns its id.
   - `GET /api/backtests?page=1&pageSize=50` returns one page of saved backtests, newest first, as a `PagedList<BacktestSummary>` (id, pair, strategy, interval, creation time). It returns 400 for an invalid page or page size.
   - `GET /api/backtests/{id}` returns a saved backtest's pair, strategy, interval, period, number of trades, initial balance and creation time, or 404.
   - `GET /api/backtests/{id}/metrics` returns a saved backtest's metrics (win rate, P&L, profit factor, max drawdown and so on), or 404 when it doesn't exist or has no trades to count. Trades closed at the end of the backtest don't count.
   - `GET /api/backtests/{id}/trades?page=1&pageSize=50` returns one page of a saved backtest's trades, ordered by close time, as a `PagedList<Trade>`. The page size is at most 100. It returns 400 for an invalid page or page size, and 404 when the backtest doesn't exist.
+- **TradeR.UI** (Blazor WebAssembly) → no other project. **Never add a project reference to it**, not even SharedKernel, because everything it references is downloaded to the user's browser.
+  - `Models/` has its own copies of the API's request and response models. When you change one in the API, change the copy too: a mismatch doesn't fail the build.
+  - Pages call the API through `IBacktestsApiClient` (`Api/`), a typed `HttpClient` registered by `services.AddApiClients(configuration)`. It returns `ApiResult<T>`, with the API's own error when there is one, or one from `ApiErrors`.
+  - The API's address is `Api:BaseUrl` in `wwwroot/appsettings.json`. That file is public, so it must not hold secrets.
 - **Layering rule:**
   - Services is the application core. It owns the models and the interfaces it consumes, e.g. `ICandleReader`.
   - Infrastructure implements those interfaces, so the references run Infrastructure → Services → SharedKernel. Services never references Infrastructure.
@@ -94,7 +107,7 @@ Projects and dependencies (arrows point to what is referenced):
 - The `Screener/` folder is untracked and only contains leftover `bin`/`obj`. That project was removed.
 
 ### Conventions that span the codebase
-- **Implicit usings are disabled everywhere.** Every file needs explicit `using`s. The style is block-scoped namespaces. Both `var` and explicit types are fine; match the file you are editing.
+- **Implicit usings are disabled everywhere except TradeR.Api and TradeR.UI.** In the other projects, every file needs explicit `using`s. The style is block-scoped namespaces. Both `var` and explicit types are fine; match the file you are editing.
 - **Result pattern instead of exceptions for expected failures.**
   - Methods return `Result`/`Result<T>`. Errors are `Error(Code, Message)`, built by static factory classes (`KrakenErrors`, `IndicatorErrors`) with codes prefixed by area (`Kraken.EQuery`, `Indicators.NotEnoughData`).
   - `Result<T>` converts implicitly from `T` and from `Error`, so methods can `return value;` or `return SomeErrors.X();`.

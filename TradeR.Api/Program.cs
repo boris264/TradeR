@@ -14,6 +14,12 @@ namespace TradeR.Api
             builder.Services.AddControllers();
             builder.Services.AddOpenApi();
 
+            var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];
+            builder.Services.AddCors(options => options.AddDefaultPolicy(policy => policy
+                .WithOrigins(allowedOrigins)
+                .AllowAnyHeader()
+                .AllowAnyMethod()));
+
             builder.Services.AddInfrastructureServices(builder.Configuration);
             builder.Services.AddBacktesting();
             builder.Services.AddScoped<IKrakenBacktestingService, KrakenBacktestingService>();
@@ -27,6 +33,8 @@ namespace TradeR.Api
             }
 
             app.UseHttpsRedirection();
+
+            app.UseCors();
 
             app.UseAuthorization();
 
